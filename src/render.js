@@ -103,9 +103,15 @@ const View = (() => {
     if (lastState!==state) {
       byId('steps').textContent = state.steps;
       byId('completed').textContent = state.cols.filter(Engine.complete).length;
-      byId('undo').disabled = !history.length;
-      byId('left').textContent = history.length;
-      byId('undo').setAttribute('aria-label','撤回，还可撤回 '+history.length+' 次翻牌');
+      // # 徽标只表示剩余机会。可选的翻牌步数在确认框里显示。
+      const undo = byId('undo');
+      const hint = game.undoUsed ? '本局撤回机会已用完' :
+        history.length ? '本局剩 1 次，可退回最多 '+history.length+' 步（Ctrl / ⌘ + Z）' :
+        '本局剩 1 次，翻开问号后可使用';
+      undo.disabled = !history.length;
+      byId('left').textContent = game.undoUsed ? '0' : '1';
+      undo.title = hint;
+      undo.setAttribute('aria-label','撤回，'+hint);
       lastState = state;
     }
     places.forEach((p,i)=>drawPlace(state,selected,p,i));

@@ -37,17 +37,6 @@ function clear() {
   toast('');
 }
 
-function undo() {
-  cancelTouch();
-  View.finishMotion();
-  if (!Engine.undo(game)) return;
-  selected = null;
-  draw();
-  Sound.undo();
-  $('live').textContent = '已退回上次翻牌之前，当前已翻开 '+game.state.steps+' 张问号牌';
-  toast('');
-}
-
 // # 先检查落点，再一次性完成搬运。只有翻开了问号，规则引擎才会增加步数和可撤回次数。
 function play(i,touch) {
   if (dialog.open) return;
@@ -104,6 +93,40 @@ function show(title,content) {
 }
 
 const button = (id,label,primary=false) => '<button id="'+id+'" class="btn'+(primary?' green':'')+'">'+label+'</button>';
+
+// # 按钮、快捷键和无路提示共用同一个入口。预选步数和关闭弹窗均不消耗机会。
+function undo() {
+  if (!game.history.length) return;
+  let depth = game.history.length;
+  const choices = game.history.map((_,i) =>
+    '<button class="btn" data-depth="'+(i+1)+'">'+(i+1)+' 步</button>').join('');
+  show('撤回几步？',
+    '<p>每局只能撤回 <strong>1 次</strong>，最多 <strong>5 步</strong>。只计算翻开的问号，期间的搬牌和暂存也会一起还原。</p>'+
+    '<div class="depths" role="group" aria-label="选择撤回步数">'+choices+'</div>'+
+    '<div class="rewind" aria-live="polite">'+View.icon('steps')+'翻牌数 <b>'+game.state.steps+'</b>'+
+    '<span aria-label="回到">→</span><strong id="targetSteps"></strong></div>'+
+    '<div class="actions">'+button('cancelUndo','取消')+button('confirmUndo','确认撤回',true)+'</div>');
+  const options = dialog.querySelectorAll('[data-depth]');
+  function choose(n) {
+    depth = n;
+    for (const option of options) {
+      option.setAttribute('aria-pressed',String(Number(option.dataset.depth)===depth));
+    }
+    $('targetSteps').textContent = game.state.steps-depth;
+    $('confirmUndo').textContent = '确认撤回 '+depth+' 步';
+  }
+  for (const option of options) option.onclick = () => choose(Number(option.dataset.depth));
+  choose(depth);
+  $('cancelUndo').onclick = closeDialog;
+  $('confirmUndo').onclick = () => {
+    if (!dialog.open || !Engine.undo(game,depth)) return;
+    closeDialog();
+    draw();
+    Sound.undo();
+    toast('已撤回 '+depth+' 步，本局撤回机会已用完');
+  };
+}
+
 function start(mode) {
   cancelTouch();
   View.finishMotion();
@@ -119,7 +142,7 @@ function start(mode) {
     toast(restart?'已恢复本局开局':reference?'已开启参考局':'新一局已就绪',1100);
   };
   if (game.state.steps>0) {
-    show(title,'<p>'+body+'当前进度和撤回记录将清空。</p><div class="actions">'+
+    show(title,'<p>'+body+'当前进度将清空，撤回机会恢复为 1 次。</p><div class="actions">'+
       button('cancel','取消')+button('confirm',title,true)+'</div>');
     $('cancel').onclick = closeDialog;
     $('confirm').onclick = change;
@@ -132,11 +155,11 @@ function outcome() {
   if (!win && Engine.hasMove(game.state)) return;
   show(win?'全部收纳完成！':'暂时无路可走',
     (win?'<svg class="medal" aria-hidden="true"><use href="#card-B"/></svg><p>132 张牌各归其位，11 列全部整齐，道具区已清空。</p>':
-      '<p>现在没有可以搬动、暂存或取回的牌。'+(game.history.length?'可以退回最近一次翻牌前，试试其他放法。':'可以重玩或换局。')+'</p>')+
+      '<p>现在没有可以搬动、暂存或取回的牌。'+(game.history.length?'本局还可撤回 1 次，最多退回 '+game.history.length+' 步。':'本局撤回机会已用完，可以重玩或换局。')+'</p>')+
     '<div class="actions">'+button('view','查看棋盘')+(!win && game.history.length?button('backStep','撤回',true):'')+
     button('again','重玩本局')+button('another','新一局',win || !game.history.length)+'</div>');
   $('view').onclick = closeDialog;
-  if ($('backStep')) $('backStep').onclick = () => { closeDialog(); undo(); };
+  if ($('backStep')) $('backStep').onclick = undo;
   $('again').onclick = () => start('restart');
   $('another').onclick = () => start('new');
 }
@@ -147,9 +170,10 @@ function help() {
     line('B','<strong>整理 11 列</strong>　每列装满 12 张同类明牌，留一列空着，清空道具区就能通关。')+
     line('D','<strong>点两次搬牌</strong>　选一列，再点同类列或空列。只搬顶部相连的同类明牌，绿色数字表示能放几张。')+
     line('C','<strong>灵活暂存</strong>　选列后点空槽，只存一张。点任意有牌的槽，再点合适的列就能取回。')+
-    line('back','<strong>翻问号才算一步</strong>　露出的问号自动翻开一张。只挪明牌不计步。撤回会回到上次翻牌动作前，之后的搬运也会一并还原。')+
+    line('back','<strong>翻问号才算一步</strong>　露出的问号自动翻开一张。只挪明牌不计步。')+
+    line('F','<strong>每局只能撤回一次</strong>　可选最近 1 至 5 步，期间的搬牌也会还原。即使只退 1 步，确认后本局也不能再撤回。取消不消耗机会。')+
     line('X','<strong>炸弹也要收好</strong>　炸弹不会爆炸。露出它不计步，移走它翻开底牌才计一步。')+
-    '<p class="note">再点原列或按 Esc 取消。按 ⌘ Z 或 Ctrl Z 撤回，最多可退回最近 5 次翻牌。刷新即开新局。</p>');
+    '<p class="note">再点原列或按 Esc 取消。按 ⌘ Z 或 Ctrl Z 选择撤回步数。重玩会重置撤回机会，刷新即开新局。</p>');
 }
 
 function settings() {

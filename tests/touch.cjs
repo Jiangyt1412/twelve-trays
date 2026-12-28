@@ -67,8 +67,8 @@ async function check(page, game, label, selected = null) {
   assert.deepEqual(actual, {
     cols: state.cols.map(col => col.replace(/[a-z]/g, '?').padStart(12,'-')),
     slots: state.slots, selected: selected === null ? [] : [selected],
-    steps: state.steps, left: history.length, completed: state.cols.filter(Engine.complete).length,
-    disabled: !history.length
+    steps: state.steps, left: game.undoUsed ? 0 : 1, completed: state.cols.filter(Engine.complete).length,
+    disabled: game.undoUsed || !history.length
   }, label);
 }
 
@@ -108,7 +108,7 @@ async function exercise(page) {
   await tapControl(page,'#settings');
   await tapControl(page,'#reference');
   await page.locator('dialog[open]').waitFor({state:'hidden'});
-  const game = Engine.create(Deals.reference);
+  let game = Engine.create(Deals.reference);
   const points = await targets(page);
   const before = await page.locator('.col .cell').elementHandles();
   const tap = pos => page.touchscreen.tap(...points[pos]);
@@ -129,8 +129,23 @@ async function exercise(page) {
   assert(Engine.move(game, 0, 17).ok);
   await check(page, game, '点空槽只存入一张并清除选中');
   await tapControl(page, '#undo');
+  assert.equal(await page.locator('[data-depth]').count(),1);
+  await tapControl(page, '#cancelUndo');
+  await check(page, game, '取消不消耗机会');
+  await tapControl(page, '#undo');
+  await tapControl(page, '#confirmUndo');
   assert(Engine.undo(game));
-  await check(page, game, '暂存后立即撤回');
+  await check(page, game, '退回开局后机会已用完');
+  await tap(0);
+  await tap(17);
+  assert(Engine.move(game,0,17).flipped);
+  await tapControl(page, '#undo');
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  await check(page, game, '再次翻牌不补发机会');
+  await tapControl(page, '#restart');
+  await tapControl(page, '#confirm');
+  game = Engine.create(Deals.reference);
+  await check(page, game, '重新开始后有一次机会');
 
   for (const [index, token] of route.slice(0,count).entries()) {
     const [from, to] = resolve(game.state, token);
@@ -138,6 +153,10 @@ async function exercise(page) {
     await tap(from);
     await tap(to);
     await check(page, game, '第 ' + (index + 1) + ' 次触摸搬运 ' + token);
+    if (index === 12 && process.env.TOUCH_SHOT) {
+      await page.waitForFunction(()=>!document.querySelector('.flying,.flipBack'));
+      await page.screenshot({path:process.env.TOUCH_SHOT+'-'+page.viewportSize().width+'.png'});
+    }
   }
   if (count === route.length) {
     assert(Engine.won(game.state));
@@ -145,12 +164,21 @@ async function exercise(page) {
     await tapControl(page,'dialog[open] #view');
     await check(page, game, '查看完成棋盘');
   }
-  // # 连续撤回五次，比较棋盘、槽和剩余撤回次数。
-  for (let n=1; n<=5; n++) {
-    await tapControl(page, '#undo');
-    assert(Engine.undo(game));
-    await check(page, game, '连续撤回 ' + n + ' 次');
+  // # 同一面板内调整步数只改变预览，确认后一次回退五次翻牌。
+  await tapControl(page, '#undo');
+  assert.equal(await page.locator('[data-depth]').count(),5);
+  for (const n of [5,2,5]) {
+    await tapControl(page, '[data-depth="'+n+'"]');
+    assert.equal(await page.locator('[aria-pressed="true"][data-depth]').getAttribute('data-depth'),String(n));
+    assert.equal(Number(await page.locator('#targetSteps').textContent()),game.state.steps-n);
+    await check(page,game,'预览不改变棋局');
   }
+  if (process.env.TOUCH_SHOT) {
+    await page.screenshot({path:process.env.TOUCH_SHOT+'-undo-'+page.viewportSize().width+'.png'});
+  }
+  await tapControl(page, '#confirmUndo');
+  assert(Engine.undo(game,5));
+  await check(page, game, '一次撤回 5 步，用完机会');
   assert.equal(game.history.length,0);
   assert.equal(await page.evaluate(els=>els.filter(el=>el.isConnected).length,before),144,'连续操作后原有牌格依旧复用');
   assert.equal(await page.locator('.flying,.flipBack,.pressing').count(),0,'撤回后清除剩余动画');
@@ -180,7 +208,7 @@ async function run(browser, width, height) {
     if (live) assert(response?.ok(),'线上状态码 ' + response?.status());
     await exercise(page);
     assert.deepEqual(errors, [], '不得出现脚本异常、控制台错误或请求失败');
-    console.log('通过', width+'×'+height, '触摸选中、取消、暂存、连续搬运 '+count+' 次、连续撤回 5 次');
+    console.log('通过', width+'×'+height, '触摸选中、取消、暂存、用后锁定、重玩、连续搬运 '+count+' 次、一次撤回 5 步');
   } finally {
     await context.close();
   }

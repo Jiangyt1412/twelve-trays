@@ -60,7 +60,7 @@ async function inspectBoard(page, game, label = '参考局') {
   assert.deepEqual(actual, {
     cols: state.cols.map(c => c.replace(/[a-z]/g, '?').padStart(12, '-')),
     slots: state.slots, steps: state.steps, completed: state.cols.filter(Engine.complete).length,
-    left: history.length, disabled: history.length === 0
+    left: game.undoUsed ? 0 : 1, disabled: game.undoUsed || history.length === 0
   }, label);
   const hidden = actual.cols.join('').match(/\?/g)?.length ?? 0;
   assert.equal(actual.steps, 108 - hidden, '计步与问号减少量相同');
@@ -71,7 +71,7 @@ async function opening(page) {
   const start = await board(page);
   for (const col of start.cols) assert.match(col, /^-[A-J]\?{8}X\?$/);
   assert.deepEqual(start.slots, Array(6).fill(null));
-  assert.deepEqual([start.steps, start.completed, start.left, start.disabled], [0, 0, 0, true]);
+  assert.deepEqual([start.steps, start.completed, start.left, start.disabled], [0, 0, 1, true]);
   const backs = page.locator('.place .cell.back');
   assert.equal(await backs.count(), 108);
   assert(await backs.evaluateAll(nodes => nodes.every(node => !node.hasAttribute('data-card') &&
@@ -122,6 +122,35 @@ async function reference(page, confirm = false) {
   await inspectBoard(page, newReference());
 }
 
+// # 用过机会后即使退到零步，重玩也应恢复一次机会。
+async function restart(page) {
+  await page.click('#restart');
+  if (await page.locator('#confirm').isVisible()) await page.click('#confirm');
+  await page.locator('dialog[open]').waitFor({state:'hidden'});
+}
+
+// # 点击按钮、使用快捷键、无路弹窗三种入口共用选择面板。不选步数时应默认退到最远。
+async function confirmUndo(page, max, depth) {
+  const modal = page.locator('dialog[open]');
+  await modal.locator('#confirmUndo').waitFor({state:'visible'});
+  const choices = await modal.locator('button[data-depth]').evaluateAll(nodes =>
+    nodes.filter(n=>!n.disabled).map(n=>Number(n.dataset.depth)).sort((a,b)=>a-b));
+  assert.deepEqual(choices, Array.from({length:max},(_,i)=>i+1), '只能选择有记录的翻牌步数');
+  if (depth !== undefined) await modal.locator('button[data-depth="'+depth+'"]').click();
+  await modal.locator('#confirmUndo').click();
+  await modal.waitFor({state:'hidden'});
+}
+
+async function checkSpent(page) {
+  const before = await board(page);
+  assert.deepEqual([before.left, before.disabled], [0, true]);
+  for (const shortcut of ['Control+z','Meta+z']) {
+    await page.keyboard.press(shortcut);
+    assert.equal(await page.locator('dialog[open]').count(), 0, '机会用完后快捷键无效');
+    assert.deepEqual(await board(page), before);
+  }
+}
+
 // # 随机局不依赖可解性或特定顶牌。任一开局都能从列顶暂存一张。
 // # 只在测试上下文里检查浏览器实际解码和播放的音频缓冲，不读取或修改设备音量。
 function observeAudio() {
@@ -151,6 +180,7 @@ async function soundChecks(page) {
   const n = (await played()).length;
   await move(page,2,12);
   await page.click('#undo');
+  await confirmUndo(page, 1);
   assert.equal((await played()).length,n,'静音后不再播放音效');
   await page.click('#speaker');
   await page.waitForFunction(old=>window.playedEffects.length>old,n);
@@ -164,19 +194,23 @@ async function randomPlay(page) {
   assert.equal(first.slots[5], original.cols[0][1]);
   assert.deepEqual([first.steps, first.left], [1, 1]);
   await page.click('#undo');
-  assert.deepEqual(await board(page), original);
+  await page.click('#cancelUndo');
+  assert.deepEqual(await board(page), first, '取消保留棋盘和机会');
+  await page.click('#undo');
+  await confirmUndo(page, 1);
+  assert.deepEqual(await board(page), {...original, left:0});
   await click(page, 0);
   await page.locator(place(17)).dblclick({delay:10});
   await page.locator('.flying').first().waitFor({state:'detached'});
-  assert.deepEqual(await board(page), first, '连点落点只结算一次');
-  await page.click('#undo');
-  assert.deepEqual(await board(page), original);
+  assert.deepEqual(await board(page), {...first, left:0, disabled:true}, '连点落点只结算一次，翻牌不补机会');
+  await checkSpent(page);
+  await restart(page);
+  assert.deepEqual(await opening(page), original, '重玩保持牌序，恢复机会');
   await soundChecks(page);
   await settings(page, true);
   await move(page, 0, 17);
-  assert.deepEqual(await board(page), first, '撤回后再翻开同一张');
-  await page.click('#restart');
-  await page.click('#confirm');
+  assert.deepEqual(await board(page), {...first, left:0, disabled:true}, '撤回后再翻开同一张');
+  await restart(page);
   assert.deepEqual(await opening(page), original, '重玩保持牌序');
   await move(page, 0, 17);
   assert.deepEqual(await board(page), first);
@@ -240,7 +274,7 @@ async function controls(page) {
     if (await page.locator('.place.selected').count()) {
       await click(page, 17);
       assert.equal((await board(page)).slots[5], 'A');
-      await page.click('#undo');
+      await restart(page);
       await inspectBoard(page, trial);
     }
   }
@@ -248,11 +282,16 @@ async function controls(page) {
   // # 第一次翻牌之后取走一张叠放的牛奶，不翻牌、不计步。
   // # 此时撤回应一并恢复暂存、叠牌和刚才翻开的问号。
   for (const shortcut of ['Control+z', 'Meta+z']) {
-    await play(page, trial, '6>12');
-    assert(!(await play(page, trial, '12>S')).flipped);
-    assert.deepEqual([trial.state.steps, trial.history.length], [1, 1]);
+    const attempt = newReference();
+    await play(page, attempt, '6>12');
+    assert(!(await play(page, attempt, '12>S')).flipped);
+    assert.deepEqual([attempt.state.steps, attempt.history.length], [1, 1]);
     await page.keyboard.press(shortcut);
-    assert(Engine.undo(trial));
+    await confirmUndo(page, 1);
+    assert(Engine.undo(attempt));
+    await inspectBoard(page, attempt);
+    await checkSpent(page);
+    await restart(page);
     await inspectBoard(page, trial);
   }
 
@@ -262,25 +301,40 @@ async function controls(page) {
   await play(page, trial, '8>6');
   await play(page, trial, 'SF>12');
   await page.click('#undo');
+  await confirmUndo(page, 2, 1);
   assert(Engine.undo(trial));
   await inspectBoard(page, trial);
   assert.equal(trial.state.slots[0], 'F');
-  await page.click('#undo');
-  assert(Engine.undo(trial));
-  await inspectBoard(page, trial);
+  await checkSpent(page);
 }
 
 async function undoAndStuck(page) {
+  await reference(page, true);
   const trial = newReference();
   for (const token of route.slice(0,13)) await play(page, trial, token);
-  for (let i = 0; i < 5; i++) {
-    await page.click('#undo');
-    assert(Engine.undo(trial));
-    await inspectBoard(page, trial);
-  }
-  assert(await page.locator('#undo').isDisabled());
   await page.keyboard.press('Control+z');
-  await inspectBoard(page, trial, '第六次撤回无效');
+  await page.click('button[data-depth="3"]');
+  await escape(page);
+  await inspectBoard(page, trial, '选步后按 Esc 不消耗机会');
+  await page.click('#undo');
+  await confirmUndo(page, 5);
+  assert(Engine.undo(trial, 5));
+  assert.equal(trial.state.steps, 8);
+  await inspectBoard(page, trial, '一次从第 13 步退回第 8 步');
+  await checkSpent(page);
+  for (const token of route.slice(8,13)) await play(page, trial, token);
+  await checkSpent(page);
+
+  // # 选三步确认，剩余的两步不应留到第二次使用。
+  await restart(page);
+  const shorter = newReference();
+  for (const token of route.slice(0,5)) await play(page, shorter, token);
+  await page.click('#undo');
+  await confirmUndo(page, 5, 3);
+  assert(Engine.undo(shorter, 3));
+  assert.equal(shorter.state.steps, 2);
+  await inspectBoard(page, shorter, '自选三步');
+  await checkSpent(page);
 
   await reference(page, true);
   const stuck = newReference();
@@ -291,8 +345,14 @@ async function undoAndStuck(page) {
   }
   const modal = page.locator('dialog[open]').filter({hasText:'暂时无路可走'});
   await modal.getByRole('button', {name:/撤回/}).click();
+  await confirmUndo(page, 5, 1);
   assert(Engine.undo(stuck));
   await inspectBoard(page, stuck, '无路局面撤回至上一次翻牌前');
+  for (const token of sequence.split(' ').slice(-2)) await play(page, stuck, token);
+  await modal.waitFor({state:'visible'});
+  assert.equal(await modal.locator('#backStep:enabled').count(), 0, '再次无路时不可重复撤回');
+  await page.click('#view');
+  await checkSpent(page);
 }
 
 async function completeRoute(page) {
@@ -316,9 +376,11 @@ async function completeRoute(page) {
   assert.equal(await page.locator('.number .icon').count(), 11);
   if (process.env.WIN_SCREENSHOT) await page.screenshot({path:process.env.WIN_SCREENSHOT});
   await page.click('#undo');
+  await confirmUndo(page, 5, 1);
   assert(Engine.undo(trial));
   assert.equal(trial.state.steps, 107);
   await inspectBoard(page, trial, '撤回胜局最后一次翻牌');
+  await checkSpent(page);
   console.log('通过：参考局 145 次操作、108 次翻牌、满槽、限容、胜利及撤回');
 }
 
@@ -349,7 +411,8 @@ async function run(browser, url, {live = false, blocked = false} = {}) {
       const initial = await opening(page);
       await move(page, 4, 14);
       await page.click('#undo');
-      assert.deepEqual(await board(page), initial);
+      await confirmUndo(page, 1);
+      assert.deepEqual(await board(page), {...initial, left:0});
       console.log('通过：禁用所有网页存储时开局、翻牌和撤回');
     } else {
       await layout(page);
@@ -359,7 +422,7 @@ async function run(browser, url, {live = false, blocked = false} = {}) {
       if (!live) {
         await undoAndStuck(page);
         if (process.env.FULL_ROUTE) await completeRoute(page);
-        console.log('通过：滚动撤回五次、无路提示及恢复');
+        console.log('通过：每局仅撤回一次、默认五步、自选三步、无路提示及恢复');
       }
       // # 在全新上下文中验证本局不写入永久存档。
       const written = await page.evaluate(() => {

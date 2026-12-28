@@ -9,7 +9,7 @@ const Engine = (() => {
     return {
       initial: initial.slice(), kind,
       state: {cols: initial.slice(), slots: Array(SLOTS).fill(null), steps: 0},
-      history: []
+      history: [], undoUsed: false
     };
   }
 
@@ -77,8 +77,8 @@ const Engine = (() => {
     if (to < COLUMNS) cols[to] = card.repeat(count) + cols[to];
     else slots[to - COLUMNS] = card;
 
-    // # 只在翻开问号时记录操作前的完整局面。其余搬运既不计步，也不挤占撤回历史。
-    if (flipped) {
+    // # 仅在本局还有撤回机会时保存最近五次翻牌前的局面。用完后仍正常计步。
+    if (flipped && !game.undoUsed) {
       game.history.push(before);
       if (game.history.length > HISTORY) game.history.shift();
     }
@@ -86,9 +86,13 @@ const Engine = (() => {
     return {...action, flipped};
   }
 
-  function undo(game) {
-    if (!game.history.length) return false;
-    game.state = game.history.pop();
+  // # 一次还原到指定翻牌前。机会独立于棋盘快照，退回到开局也不会补发。
+  function undo(game, depth = 1) {
+    if (game.undoUsed || !Number.isInteger(depth) || depth < 1 ||
+        depth > HISTORY || depth > game.history.length) return false;
+    game.state = game.history[game.history.length-depth];
+    game.history.length = 0;
+    game.undoUsed = true;
     return true;
   }
 

@@ -118,6 +118,18 @@ dialog strong{color:#47784e}
 .actions{gap:.75em;margin-top:1.5em;flex-wrap:wrap}
 .actions button{flex:auto}
 .btn{font-weight:650;padding:.52em .84em;border-radius:13px;min-height:2.9em}
+/* # 步数选择和确认分开，触摸可随时改选。预览只显示翻牌计数。 */
+.depths{display:flex;gap:clamp(6px,1.5vw,12px);margin:1.25em 0 1.15em}
+.depths .btn{flex:1 1 0;padding:.45em 0;min-height:46px;font-weight:750}
+.depths .btn[aria-pressed=true]{background:#e2f1c8;border-color:#47784e;color:#315e38;box-shadow:inset 0 0 0 1px #47784e,0 3px #47784e}
+.rewind{display:flex;align-items:center;justify-content:center;gap:.62em;border-radius:14px;background:#f7eed5;padding:.65em .5em}
+.rewind b,.rewind strong{font:800 1.4em/1.2 ui-rounded,system-ui,sans-serif}
+.rewind span{font-size:1.3em;color:#876038}
+#confirmUndo{flex-grow:2}
+@media(max-width:385px){
+  dialog:has(.depths){padding-inline:1em}
+  .depths .btn{min-width:0}
+}
 .row{justify-content:space-between;gap:1em}
 .row+.row{margin-top:1em}
 label.row{cursor:pointer}
