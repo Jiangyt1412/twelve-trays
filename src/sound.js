@@ -1,9 +1,9 @@
-// # 音效取自内联的短 WAV。首次用户操作才初始化音频，拒绝播放时游戏仍可正常运行。
+// # 音效取自内联的短 WAV。首帧绘制后准备音效，首次用户操作才播放，拒绝播放时游戏仍可正常运行。
 const Sound = (() => {
   let enabled = true, context, output, samples;
   const active = new Set();
 
-  function ready() {
+  function prepare() {
     if (!context) {
       const Audio = window.AudioContext || window.webkitAudioContext;
       if (!Audio) return false;
@@ -17,15 +17,30 @@ const Sound = (() => {
         samples[key] = context.decodeAudioData(bytes.buffer).catch(() => null);
       }
     }
-    if (context.state !== 'running') context.resume().catch(() => {});
     return true;
   }
+
+  // # 创建音频设备和解码可能阻塞首个触摸事件，移到页面已显示后的空闲时间。
+  requestAnimationFrame(()=>{
+    const warmup = () => {
+      if (!enabled || context || document.hidden) return;
+      try {
+        if (prepare() && context.state==='running') context.suspend().catch(()=>{});
+      } catch {
+        // # 需要用户交互才能创建音频设备时，第一次操作仍可尝试开启。
+      }
+    };
+    if (window.requestIdleCallback) window.requestIdleCallback(warmup,{timeout:250});
+    else setTimeout(warmup,0);
+  });
 
   // # 在同一条时间线上安排翻面、落点和列完成声，普通搬运不会触发翻牌音效。
   async function cue(name, volume, rate, delay = 0) {
     if (!enabled) return;
     try {
-      if (!ready()) return;
+      if (!context) await new Promise(done=>requestAnimationFrame(()=>setTimeout(done,0)));
+      if (!enabled || !prepare()) return;
+      if (context.state !== 'running') context.resume().catch(()=>{});
       const start = context.currentTime + delay;
       const buffer = await samples[name];
       if (!enabled || !buffer) return;
@@ -54,10 +69,10 @@ const Sound = (() => {
     } else cue('tap',0.7,1);
   }
 
-  function move(flipped, completed, won, motion) {
-    const land = motion ? 0.29 : 0;
+  function move(flipped, completed, won, motion, touch) {
+    const land = motion ? (touch ? 0.075 : 0.265) : 0;
     cue('snap',0.78,0.86,land);
-    if (flipped) cue('tap',0.62,1.26,land+0.082);
+    if (flipped) cue('tap',0.62,1.26,land+(touch?0.048:0.082));
     if (won || completed) cue('bell',won ? 1.05 : 0.6,won ? 0.88 : 1.04,land+0.13);
   }
   return {

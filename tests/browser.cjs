@@ -87,7 +87,7 @@ async function opening(page) {
   return start;
 }
 
-// # 等搬运和翻面效果消失，避免连点保护吞掉下一次输入。
+// # 这里等待动画结束以检查静态布局，触控测试另外覆盖不间断的连续输入。
 async function move(page, from, to, count = 1) {
   await click(page, from);
   const preview = page.locator(place(to) + '.target .preview');

@@ -2,7 +2,7 @@
 const $ = View.byId;
 const dialog = $('dialog');
 const randomGame = previous => Engine.create(Deals.generate(previous).initial,'random');
-let game = randomGame(), selected = null, busy = false, quiet = false, toastTimer;
+let game = randomGame(), selected = null, quiet = false, toastTimer;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const draw = () => View.draw(game,selected);
 
@@ -31,12 +31,16 @@ function select(i) {
 }
 
 function clear() {
+  cancelTouch();
+  View.finishMotion();
   if (selected!==null) select(null);
   toast('');
 }
 
 function undo() {
-  if (busy || !Engine.undo(game)) return;
+  cancelTouch();
+  View.finishMotion();
+  if (!Engine.undo(game)) return;
   selected = null;
   draw();
   Sound.undo();
@@ -45,8 +49,9 @@ function undo() {
 }
 
 // # 先检查落点，再一次性完成搬运。只有翻开了问号，规则引擎才会增加步数和可撤回次数。
-async function play(i) {
-  if (busy || dialog.open) return;
+function play(i,touch) {
+  if (dialog.open) return;
+  View.finishMotion();
   if (Engine.won(game.state)) return outcome();
   toast('');
   if (selected===i) return select(null);
@@ -59,24 +64,35 @@ async function play(i) {
   if (!plan.ok) return toast(plan.reason);
   const motion = !quiet && !reduced.matches && !!Element.prototype.animate;
   const rects = motion ? View.startRects(from,plan.count) : [];
-  busy = true;
-  try {
-    const result = Engine.move(game,from,i);
-    if (!result.ok) return toast(result.reason);
-    selected = null;
-    draw();
-    const completed = i<12 && Engine.complete(game.state.cols[i]);
-    Sound.move(result.flipped,completed,Engine.won(game.state),motion);
-    $('live').textContent = View.names[result.card]+' '+result.count+' 张已移至'+View.label(i)+
-      (result.flipped?'，翻开一张问号牌，共 '+game.state.steps+' 步':'，未翻牌，步数不变');
-    if (motion) await View.animate(from,i,result,rects);
-  } finally {
-    busy = false;
+  const result = Engine.move(game,from,i);
+  if (!result.ok) return toast(result.reason);
+  selected = null;
+  draw();
+  const state = game.state;
+  const completed = i<12 && Engine.complete(state.cols[i]);
+  Sound.move(result.flipped,completed,Engine.won(state),motion,touch);
+  $('live').textContent = View.names[result.card]+' '+result.count+' 张已移至'+View.label(i)+
+    (result.flipped?'，翻开一张问号牌，共 '+state.steps+' 步':'，未翻牌，步数不变');
+
+  // # 搬牌已完成，动画不锁棋盘。只有结局弹窗需要等本次效果结束。
+  const animation = motion && View.animate(from,i,result,rects,touch);
+  if (Engine.won(state) || !Engine.hasMove(state)) {
+    if (animation) animation.then(()=>{
+      if (game.state===state && !dialog.open) outcome();
+    });
+    else outcome();
   }
-  outcome();
 }
 
-View.positions.forEach((button,i)=>button.addEventListener('click',()=>play(i)));
+const cancelTouch = bindBoard({
+  play,dialog,restore:draw,
+  preview(i) {
+    View.finishMotion();
+    if (selected===null && Engine.run(game.state,i) && !Engine.won(game.state)) {
+      View.draw(game,i);
+    }
+  }
+});
 function closeDialog() { if (dialog.open) dialog.close(); }
 function show(title,content) {
   clear();
@@ -89,7 +105,8 @@ function show(title,content) {
 
 const button = (id,label,primary=false) => '<button id="'+id+'" class="btn'+(primary?' green':'')+'">'+label+'</button>';
 function start(mode) {
-  if (busy) return;
+  cancelTouch();
+  View.finishMotion();
   const restart = mode==='restart', reference = mode==='reference';
   const title = restart?'重玩本局':reference?'切换到参考局':'新一局';
   const body = restart?'这局的牌序保持不变。':reference?'将从固定的参考局开始。':'120 张普通牌将重新洗牌，炸弹位置不变。';
@@ -125,7 +142,6 @@ function outcome() {
 }
 
 function help() {
-  if (busy) return;
   const line = (card,text) => '<div class="helpLine">'+View.image(card)+'<div>'+text+'</div></div>';
   show('怎么玩',
     line('B','<strong>整理 11 列</strong>　每列装满 12 张同类明牌，留一列空着，清空道具区就能通关。')+
@@ -137,7 +153,6 @@ function help() {
 }
 
 function settings() {
-  if (busy) return;
   const current = game.kind==='reference'?'参考局':'随机局';
   show('游戏设置',
     '<div class="row"><span>当前牌局　<strong>'+current+'</strong></span>'+button('reference','参考局')+'</div>'+
