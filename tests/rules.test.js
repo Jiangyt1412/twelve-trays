@@ -2,16 +2,19 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const Engine = require('../src/engine.js');
 const Deals = require('../src/deals.js');
+const {route, resolve} = require('./reference.js');
 
 const types = 'ABCDEFGHIJX';
 const emptySlots = Array(6).fill(null);
 
-// 逐步核对牌的实际分布。牌列只存牌、不存占位符，渲染前在上方补空。
+// # 逐步核对牌的实际分布。牌列只存牌、不存占位符，渲染前在上方补空。
 function invariant(state) {
   const {cols, slots, steps} = state;
   assert.equal(cols.length, 12);
   assert.equal(slots.length, 6);
   assert.ok(Number.isSafeInteger(steps) && steps >= 0);
+  // # 步数随撤回而减少，始终等于开局暗牌数减去当前暗牌数。
+  assert.equal(steps, 108 - cols.join('').replace(/[^a-j]/g, '').length);
   for (const col of cols) {
     assert.match(col, /^(?:[A-JX][A-JXa-j]{0,11})?$/);
     assert.match(col.padStart(12, '-'), /^-*[A-JXa-j]*$/);
@@ -36,17 +39,19 @@ function opening(game) {
   invariant(game.state);
 }
 
-// 确保预览、实际移动、随后的单张翻牌与历史一致。对完整路线每一步均检测胜利。
+// # 确保预览、实际移动、随后的单张翻牌与历史一致。对完整路线每一步均检测胜利。
 function play(game, token) {
   const before = game.state;
-  const [from, to] = Deals.resolve(before, token);
+  const previousHistory = game.history.slice();
+  const [from, to] = resolve(before, token);
   const action = Engine.plan(before, from, to);
   const result = Engine.move(game, from, to);
   const {state, history} = game;
   assert.ok(result.ok, [before.steps + 1, token, result.reason].join(' '));
   assert.deepEqual(result, {...action, flipped: result.flipped});
-  assert.equal(state.steps, before.steps + 1);
-  assert.equal(history.at(-1), before);
+  assert.equal(state.steps, before.steps + Number(result.flipped));
+  if (result.flipped) previousHistory.push(before);
+  assert.deepEqual(history, previousHistory.slice(-5));
   assert.ok(history.length <= 5);
   if (from < 12) {
     const rest = before.cols[from].slice(action.count);
@@ -67,9 +72,9 @@ function play(game, token) {
   return result;
 }
 
-function referenceAt(step) {
+function referenceAt(actions) {
   const game = Engine.create(Deals.reference);
-  for (const token of Deals.route.slice(0, step)) play(game, token);
+  for (const token of route.slice(0, actions)) play(game, token);
   return game;
 }
 
@@ -102,7 +107,7 @@ test('参考局开局结构、可叠列、暗牌与提前可见的炸弹', () =>
     }
   }
   assert.deepEqual(moves, [[2,7], [6,12], [7,2], [12,6]]);
-  // 引擎不接受行号、暗牌索引或任意牌对象作为来源。
+  // # 引擎不接受行号、暗牌索引或任意牌对象作为来源。
   rejectMove(game, {col: 1, row: 2}, 12, /位置/);
   rejectMove(game, {col: 1, row: 10}, 12, /位置/);
   rejectMove(game, -1, 12, /位置/);
@@ -112,21 +117,22 @@ test('参考局开局结构、可叠列、暗牌与提前可见的炸弹', () =>
   rejectMove(game, 0, 12, /明牌/);
 });
 
-test('固定路线全部 145 步与指定节点，145 步首次通关', () => {
+test('参考局 145 次操作与指定节点，翻牌共 108 步，最后一次操作才通关', () => {
   const game = referenceAt(0);
   const stack = (col, face, count) => {
     assert.equal(game.state.cols[col - 1][0], face);
     assert.equal(Engine.run(game.state, col - 1), count);
   };
-  assert.equal(Deals.route.length, 145);
-  for (const token of Deals.route) {
+  assert.equal(route.length, 145);
+  for (const [index, token] of route.entries()) {
     const before = game.state;
     assert.equal(Engine.won(before), false);
     assert.ok(Engine.hasMove(before));
     const result = play(game, token);
     const {cols, slots, steps} = game.state;
     assert.equal(game.history.length, Math.min(steps, 5));
-    switch (steps) {
+    const operation = index + 1;
+    switch (operation) {
       case 1:
         stack(12, 'F', 2);
         stack(6, 'G', 1);
@@ -160,7 +166,12 @@ test('固定路线全部 145 步与指定节点，145 步首次通关', () => {
         stack(3, 'F', 3);
         stack(12, 'B', 1);
         break;
+      case 38:
+        assert.equal(steps, 37);
+        assert.equal(result.flipped, false);
+        break;
       case 58:
+        assert.equal(steps, 55);
         assert.equal(token, '3>8');
         assert.equal(result.card, 'J');
         assert.equal(result.count, 6);
@@ -168,6 +179,7 @@ test('固定路线全部 145 步与指定节点，145 步首次通关', () => {
         stack(3, 'A', 1);
         break;
       case 104:
+        assert.equal(steps, 90);
         assert.deepEqual(slots, ['X', 'D', 'X', 'X', 'H', 'F']);
         assert.equal(cols[2], 'Xg');
         assert.ok(Engine.hasMove(game.state));
@@ -175,13 +187,15 @@ test('固定路线全部 145 步与指定节点，145 步首次通关', () => {
       case 105:
       case 106:
       case 107:
+        assert.equal(steps, 90);
         assert.equal(token, 'SX>3');
         assert.equal(result.count, 1);
-        stack(3, 'X', steps - 103);
+        stack(3, 'X', operation - 103);
         assert.equal(slots[before.slots.indexOf('X')], null);
-        assert.equal(slots.filter(Boolean).sort().join(''), 'DFH' + 'X'.repeat(107 - steps));
+        assert.equal(slots.filter(Boolean).sort().join(''), 'DFH' + 'X'.repeat(107 - operation));
         break;
       case 108:
+        assert.equal(steps, 90);
         assert.equal(token, '12>11');
         assert.equal(Engine.run(before, 11), 3);
         assert.equal(before.cols[10].length, 10);
@@ -192,7 +206,14 @@ test('固定路线全部 145 步与指定节点，145 步首次通关', () => {
         assert.match(cols[11], /^A[a-j]/);
         assert.equal(cols[10].length, 12);
         break;
+      case 143:
+        assert.equal(steps, 108);
+        assert.equal(result.flipped, true);
+        assert.equal(Engine.won(game.state), false);
+        break;
       case 145:
+        assert.equal(steps, 108);
+        assert.equal(result.flipped, false);
         assert.ok(Engine.won(game.state));
         assert.deepEqual(cols, [...'FBGDXICAEH-J'].map(ch => ch === '-' ? '' : ch.repeat(12)));
         assert.deepEqual(slots, emptySlots);
@@ -231,7 +252,7 @@ test('一叠每次仅暂存一张，可选择任意槽并自由取回重复牌',
   assert.deepEqual(game.state.slots, [null, null, 'F', null, null, 'F']);
   invariant(game.state);
   const full = referenceAt(104);
-  assert.deepEqual(Deals.resolve(full.state, 'SX>3'), [12, 2]);
+  assert.deepEqual(resolve(full.state, 'SX>3'), [12, 2]);
   assert.ok(Engine.move(full, 15, 2).ok);
   assert.deepEqual(full.state.slots, ['X', 'D', 'X', null, 'H', 'F']);
   assert.ok(Engine.move(full, 12, 2).ok);
@@ -244,13 +265,13 @@ test('移除最后一枚露出的炸弹后才翻底牌，可以准确撤回', ()
   assert.equal(move.flipped, false);
   assert.equal(game.state.cols[2], 'Xg');
   play(game, 'SX>3');
-  const before = structuredClone(game.state);
   assert.equal(Engine.move(game, 2, 12).flipped, false);
   assert.equal(game.state.cols[2], 'Xg');
+  assert.equal(game.state.steps, 90);
   assert.ok(Engine.undo(game));
-  assert.deepEqual(game.state, before);
+  assert.deepEqual(game.state, referenceAt(102).state);
   const next = referenceAt(118);
-  // 第 115 步和 117 步又各叠入一枚炸弹，恰好有六枚待移走。
+  // # 第 115 次和 117 次操作又各叠入一枚炸弹，恰好有六枚待移走。
   assert.equal(next.state.cols[2], 'XXXXXXg');
   const transfer = play(next, '3>5');
   assert.equal(transfer.count, 6);
@@ -260,7 +281,7 @@ test('移除最后一枚露出的炸弹后才翻底牌，可以准确撤回', ()
   assert.equal(next.state.cols[2], 'XXXXXXg');
 });
 
-test('最近五步滚动撤回，翻牌、取回、重复操作均恢复原序', () => {
+test('最近五次翻牌滚动撤回，跳过普通搬运和取回，翻开同一暗牌可复现', () => {
   const game = referenceAt(13);
   const step13 = structuredClone(game.state);
   for (let i = 1; i <= 5; i++) {
@@ -269,14 +290,16 @@ test('最近五步滚动撤回，翻牌、取回、重复操作均恢复原序',
   }
   assert.deepEqual(game.state, referenceAt(8).state);
   assert.equal(Engine.undo(game), false);
-  for (const token of Deals.route.slice(8, 13)) play(game, token);
+  for (const token of route.slice(8, 13)) play(game, token);
   assert.deepEqual(game.state, step13);
   assert.deepEqual(game, referenceAt(13));
-  for (const step of [1, 38, 105, 108, 145]) {
-    const trial = referenceAt(step);
+  // # 每组的第一个数字为操作数，第二个为撤回一次后应回到的操作节点。
+  for (const [actions, restore] of [[1,0], [38,36], [105,102], [108,102], [109,108], [145,142]]) {
+    const trial = referenceAt(actions);
     assert.ok(Engine.undo(trial));
-    assert.deepEqual(trial.state, referenceAt(step - 1).state);
+    assert.deepEqual(trial.state, referenceAt(restore).state);
     assert.equal(Engine.won(trial.state), false);
+    invariant(trial.state);
   }
 });
 
@@ -314,30 +337,77 @@ test('实际可达的无路局面，存在合法操作时不提前判定，撤�
   assert.ok(Engine.hasMove(game.state));
 });
 
-test('新局 200 个不同种子、200 种布局，逐步检测守恒、合法性、首次胜利和重玩', () => {
+test('纯移动不计步，连续暂存和取回不消耗撤回记录，翻开问号才形成新快照', () => {
+  const game = referenceAt(1);
+  const first = structuredClone(game);
+  for (let i = 0; i < 12; i++) {
+    // # 第 12 列有两盒牛奶，拿走一盒不触发翻牌，放回同样不触发。
+    assert.equal(play(game, '12>S').flipped, false);
+    assert.equal(play(game, 'SF>12').flipped, false);
+  }
+  assert.deepEqual(game, first);
+  play(game, '12>S');
+  const beforeFlip = structuredClone(game.state);
+  assert.equal(play(game, '12>S').flipped, true);
+  assert.equal(game.state.steps, 2);
+  assert.equal(game.history.length, 2);
+  assert.ok(Engine.undo(game));
+  assert.deepEqual(game.state, beforeFlip);
+  assert.equal(play(game, 'SF>12').flipped, false);
+  assert.ok(Engine.undo(game));
+  assert.deepEqual(game, referenceAt(0));
+  assert.equal(Engine.undo(game), false);
+});
+
+test('五次翻牌快照之间的搬运可以跨多次回退，纯移动不会产生额外可撤步数', () => {
+  const game = referenceAt(108);
+  for (const [i, actions] of [102, 101, 99, 98, 94].entries()) {
+    assert.ok(Engine.undo(game));
+    assert.deepEqual(game.state, referenceAt(actions).state);
+    assert.equal(game.state.steps, 89 - i);
+  }
+  assert.equal(Engine.undo(game), false);
+  // # 此时已用完全部历史。进行一次不翻牌的暂存，仍然不能再撤回。
+  const stacked = game.state.cols.findIndex((_, i) => Engine.run(game.state, i) > 1);
+  const slot = game.state.slots.indexOf(null);
+  assert.ok(stacked >= 0 && slot >= 0);
+  const result = Engine.move(game, stacked, 12 + slot);
+  assert.ok(result.ok && !result.flipped);
+  assert.equal(game.state.steps, 85);
+  assert.equal(Engine.undo(game), false);
+  invariant(game.state);
+});
+
+test('1000 个种子的整副洗牌保持牌量、明暗、炸弹位置及重玩一致，所有普通位置都可变化', () => {
   const seen = new Set([Deals.reference.join()]);
+  const positions = Array.from({length:120}, () => new Set());
   const player = referenceAt(13);
   const copy = structuredClone(player);
   let previous = player.initial;
-  for (let seed = 0; seed < 200; seed++) {
-    const {initial, route} = Deals.generate(previous, seed);
+  for (let seed = 0; seed < 1000; seed++) {
+    const {initial} = Deals.generate(previous, seed);
     assert.equal(seen.has(initial.join()), false);
     seen.add(initial.join());
-    assert.equal(route.length, 145);
+    const deck = initial.join('').toUpperCase().replaceAll('X', '');
+    for (const [i, card] of [...deck].entries()) positions[i].add(card);
     const game = Engine.create(initial, 'random');
     opening(game);
     const start = structuredClone(game);
-    for (const token of route) {
-      assert.equal(Engine.won(game.state), false);
-      play(game, token);
+    // # 逐列暂存首张，验证本局翻牌固定，撤回回到同一开局。
+    for (let i = 0; i < 12; i++) {
+      assert.ok(play(game, (i + 1) + '>S').flipped);
+      assert.equal(game.state.cols[i][0], initial[i][1].toUpperCase());
+      assert.ok(Engine.undo(game));
     }
-    assert.equal(game.state.steps, 145);
-    assert.ok(Engine.won(game.state));
+    assert.deepEqual(game, start);
     assert.deepEqual(Engine.create(game.initial, game.kind), start);
     previous = initial;
   }
+  for (const pool of positions) assert.equal(pool.size, 10);
   assert.deepEqual(player, copy);
   const fixed = Deals.generate(Deals.reference, 1);
   assert.deepEqual(fixed, Deals.generate(Deals.reference, 1));
-  assert.notDeepEqual(fixed.initial, Deals.generate(fixed.initial, 1).initial);
+  const repeated = Deals.generate(fixed.initial, 1).initial;
+  assert.notDeepEqual(fixed.initial, repeated);
+  opening(Engine.create(repeated, 'random'));
 });

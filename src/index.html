@@ -20,25 +20,26 @@
     <symbol id="ic-gear" viewBox="0 0 24 24"><path d="M9.7 2H14L15 5L17 6L20 5L22 9L20 11V13L22 15L20 19L17 18L15 19L14 22H10L9 19L7 18L4 19L2 15L4 13V11L2 9L4 5L7 6L9 5Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
     <symbol id="ic-close" viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19"/></symbol>
     <symbol id="ic-check" viewBox="0 0 24 24"><path d="M3 12L9 18L21 5"/></symbol>
-    <symbol id="ic-save" viewBox="0 0 24 24"><path d="M3 15V20H21V15M12 3V15M7 10L12 15L17 10"/></symbol>
-    <symbol id="ic-open" viewBox="0 0 24 24"><path d="M3 15V20H21V15M12 15V3M7 8L12 3L17 8"/></symbol>
+    <symbol id="ic-volume" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path d="M16 9Q19 12 16 15M19 5Q25 12 19 19"/></symbol>
+    <symbol id="ic-mute" viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3ZM16 9L22 15M16 15L22 9"/></symbol>
     <symbol id="ic-flag" viewBox="0 0 30 30"><path stroke="#754f37" stroke-width="3" d="M5 4L8 27"/><path fill="#86b86b" stroke="#47653c" stroke-width="2" d="M6 6Q12 1 18 4Q22 6 27 3L26 17Q22 21 16 18Q12 16 7 20Z"/></symbol>
-    <symbol id="ic-steps" viewBox="0 0 30 30"><g stroke="none" fill="#ae7242"><path d="M13 16Q10 8 5 10Q-1 11 3 22L13 19ZM4 24Q6 31 12 28Q16 26 14 21ZM16 10Q19 0 25 2Q30 4 26 14L16 12ZM16 14L25 16Q24 23 18 21Q14 20 16 14Z"/></g></symbol>
+    <symbol id="ic-steps" viewBox="0 0 30 30"><rect x="3" y="6" width="17" height="21" rx="4" transform="rotate(-12 11 17)" stroke="#876038" fill="#efd190" stroke-width="1.9"/><rect x="9" y="3" width="17" height="22" rx="4" transform="rotate(8 18 14)" stroke="#46697e" fill="#9fcbe2" stroke-width="2"/><path d="M15 10C16 6 23 9 20 12Q17 14 17 15M16.7 19V19.3" stroke="#324e65" stroke-width="2.6"/></symbol>
   </defs>
 </svg>
 <main>
   <header>
     <h1 aria-label="十二列收纳铺"><span aria-hidden="true">@@shop.svg@@</span>@@title.svg@@</h1>
     <div class="stats">
-      <span><svg class="icon"><use href="#ic-steps"/></svg>步数 <b id="steps">0</b></span>
+      <span title="每翻开一张问号牌算一步，单纯搬牌不计步"><svg class="icon"><use href="#ic-steps"/></svg>翻牌 <b id="steps">0</b><small>/108</small></span>
       <span><svg class="icon"><use href="#ic-flag"/></svg>完成 <b id="completed">0</b><small>/11</small></span>
     </div>
     <nav aria-label="游戏操作">
-      <button id="undo" title="撤回上一步（Ctrl / ⌘ + Z）" disabled><svg class="icon"><use href="#ic-undo"/></svg>撤回<span id="left">0</span></button>
+      <button id="undo" title="退回上一次翻开问号之前（Ctrl / ⌘ + Z）" disabled><svg class="icon"><use href="#ic-undo"/></svg>撤回<span id="left">0</span></button>
       <button id="restart" title="重玩本局"><svg class="icon"><use href="#ic-replay"/></svg>重玩本局</button>
       <button id="new" class="green"><svg class="icon"><use href="#ic-plus"/></svg>新一局</button>
       <button id="help"><svg class="icon"><use href="#ic-help"/></svg>玩法</button>
-      <button id="settings" class="square" title="设置、存档与参考局" aria-label="设置、存档与参考局"><svg class="icon"><use href="#ic-gear"/></svg></button>
+      <button id="speaker" class="square" aria-label="游戏音效" aria-pressed="true" title="关闭音效"><svg class="icon"><use href="#ic-volume"/></svg></button>
+      <button id="settings" class="square" title="设置与参考局" aria-label="设置与参考局"><svg class="icon"><use href="#ic-gear"/></svg></button>
     </nav>
   </header>
   <div class="playfield">
@@ -67,7 +68,8 @@
 'use strict';
 @@engine.js@@
 @@deals.js@@
-@@storage.js@@
+const soundData = @@sounds@@;
+@@sound.js@@
 @@render.js@@
 @@input.js@@
 })();

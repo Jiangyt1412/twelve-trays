@@ -27,7 +27,7 @@ const View = (() => {
     byId('completed').textContent = state.cols.filter(Engine.complete).length;
     byId('undo').disabled = !history.length;
     byId('left').textContent = history.length;
-    byId('undo').setAttribute('aria-label','撤回，还可撤回 '+history.length+' 步');
+    byId('undo').setAttribute('aria-label','撤回，还可撤回 '+history.length+' 次翻牌');
     positions.forEach((el,i) => {
       const chosen = selected === i;
       const count = selected === null ? 0 : Engine.plan(state,selected,i).count;
@@ -96,7 +96,7 @@ const View = (() => {
         const back = cover.firstChild;
         back.style.cssText = 'position:absolute;inset:0';
         flip.parentNode.append(back);
-        // 锁定暗牌在原格位置。
+        // # 锁定暗牌在原格位置。
         back.style.top = flip.offsetTop+'px';
         back.style.left = flip.offsetLeft+'px';
         back.style.width = flip.offsetWidth+'px';

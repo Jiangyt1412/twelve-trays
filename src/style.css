@@ -41,6 +41,7 @@ nav button:not(:disabled):active,.btn:active{transform:translateY(2px);box-shado
 button.green{background:linear-gradient(#7eb477,#639c63);color:white;border-color:#426d47;text-shadow:0 1px #2e623c;box-shadow:inset 0 2px #b5dca3,inset 0 -2px #579057,0 calc(.35 * var(--u)) #416b43,0 calc(.56 * var(--u)) calc(.45 * var(--u)) #74542927}
 .square{width:calc(5.5 * var(--u));padding:0;border-radius:50%}
 .icon{width:1.24em;height:1.24em;display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.35;flex:none}
+#speaker[aria-pressed="false"]{color:#926541;background:#f5e7ca}
 .square .icon{width:1.43em;height:1.43em}
 #left{font-size:.88em;background:#e8cc95;color:#6a4b30;border-radius:100%;line-height:1.52em;width:1.52em;text-align:center;font-weight:800}
 #undo:disabled{color:#9c9076;border-color:#baa782;background:#f8f3df;box-shadow:inset 0 2px #fffdf5,0 calc(.35 * var(--u)) #cbb599}
@@ -109,7 +110,7 @@ aside h2{border-radius:var(--r);box-shadow:inset 0 .2vh #9ec68b,0 .23vh #ffe3ae;
 .flying strong{position:absolute;right:-.3em;top:-.35em;border-radius:1em;color:white;background:#4c7750;padding:0 .45em;box-shadow:0 0 0 2px var(--cream)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #toast{position:fixed;bottom:6vh;left:50%;transform:translateX(-50%);padding:.72em 1.5em;border-radius:3em;background:#433628f2;color:white;z-index:15;font-size:max(15px,1rem);box-shadow:0 3px 20px #50360938;pointer-events:none;text-align:center}
-/* # 帮助、存档和结局使用原生模态框，键盘焦点保留在框内。 */
+/* # 帮助、设置和结局使用原生模态框，键盘焦点保留在框内。 */
 dialog{border:3px solid #a87544;border-radius:26px;background:#fffaeb;color:var(--ink);padding:1.65em 1.7em 1.95em;box-shadow:inset 0 0 0 5px #ffe8bb,0 5px 0 #b87b47,0 18px 52px #3726153d;max-height:91vh;width:min(94vw,490px);font:550 clamp(15px,1.85vh,20px)/1.68 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;user-select:text}
 dialog::backdrop{background:#25372d66;backdrop-filter:blur(3px)}
 dialog h2{font-size:1.45em;color:#406847;margin:0 1.2em .8em 0;font-weight:800}
@@ -140,7 +141,7 @@ input[type=checkbox]{width:1.42em;height:1.42em;accent-color:#548055;cursor:poin
   header{display:grid;grid-template-columns:45% 52%}
   h1{width:70%}
   nav{grid-column:1/-1;justify-content:space-between}
-  header{font-size:1.37em}
+  header{font-size:1.25em}
   .stats{justify-self:end}
   nav button{min-height:2.5em}
   .square{width:2.5em}

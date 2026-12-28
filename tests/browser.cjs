@@ -1,4 +1,4 @@
-// 使用真实浏览器，单独运行。依赖 Playwright，不会被打包到游戏页面。
+// # 通过真实 DOM 点击操作，不导入预制局面，也不读取页面内部的暗牌。
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const os = require('node:os');
@@ -7,44 +7,17 @@ const {pathToFileURL} = require('node:url');
 const playwright = require('playwright');
 const Engine = require('../src/engine.js');
 const Deals = require('../src/deals.js');
-const Saves = require('../src/storage.js');
+const {route, resolve} = require('./reference.js');
 
-const key = 'twelve-trays.save.v1';
-const place = pos => `.place[data-pos="${pos}"]`;
-const saved = async page => Saves.decode(await page.evaluate(k => localStorage.getItem(k), key));
+const place = pos => '.place[data-pos="' + pos + '"]';
 const click = (page, pos) => page.locator(place(pos)).click();
-const readNumber = async (page, id) => Number((await page.textContent(id)).match(/\d+/)?.[0]);
 const escape = page => page.keyboard.press('Escape');
-
-// 在 Node 中用正式规则生成导入文件。浏览器只通过玩家可操作的界面改变局面。
-function fixture(n, extra = []) {
-  const game = Engine.create(Deals.reference);
-  for (const token of [...Deals.route.slice(0, n), ...extra]) {
-    assert(Engine.move(game, ...Deals.resolve(game.state, token)).ok, token);
-  }
-  return game;
-}
-
-async function atStep(page, n) {
-  await page.waitForFunction(step =>
-    Number(document.querySelector('#steps')?.textContent.match(/\d+/)?.[0]) === step, n);
-}
-
-async function move(page, from, to, step, count = 1) {
-  await click(page, from);
-  const preview = page.locator(place(to) + '.target .preview').first();
-  assert.equal(Number((await preview.textContent()).match(/\d+/)?.[0]), count, '落点张数');
-  await click(page, to);
-  await atStep(page, step);
-  // 等搬运及翻面动画结束，再操作下一张，避免测试误触连点保护。
-  await page.waitForTimeout(550);
-}
+const newReference = () => Engine.create(Deals.reference);
 
 async function layout(page) {
   for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]]) {
     await page.setViewportSize({width, height});
     await page.evaluate(() => document.fonts.ready.then(() => true));
-    await page.waitForTimeout(120);
     const issues = await page.evaluate(() => {
       const out = [];
       const root = document.scrollingElement;
@@ -54,241 +27,313 @@ async function layout(page) {
         return r.width > 0 && r.height > 0 && r.top >= -1 && r.left >= -1 &&
           r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1;
       };
-      for (let pos = 0; pos < 18; pos++) {
-        const node = document.querySelector('.place[data-pos="' + pos + '"]');
-        if (!node || !visible(node)) out.push('位置不可见 ' + pos);
-        if (pos >= 12 || !node) continue;
-        const cells = Array.from(node.querySelectorAll('.cell'));
-        if (cells.length !== 12 || !cells.every(visible)) out.push('牌格越界 ' + pos);
+      for (const node of document.querySelectorAll('header button, .stats, .place, .cell')) {
+        if (!visible(node)) out.push(node.id || node.className);
       }
       return out;
     });
-    assert.deepEqual(issues, [], `${width}×${height} 布局`);
+    assert.deepEqual(issues, [], width + '×' + height + ' 布局');
     if (width === 1440 && process.env.SCREENSHOT) await page.screenshot({path: process.env.SCREENSHOT});
   }
   await page.setViewportSize({width: 1440, height: 900});
 }
 
-async function inspectBoard(page, game) {
-  // 对照的是玩家看到的问号、空格和明牌，不从网页读取暗牌值。
-  const actual = await page.evaluate(() => Array.from({length: 12}, (_, i) => {
-    const col = document.querySelector('.place[data-pos="' + i + '"]');
-    return Array.from(col.querySelectorAll('.cell'), cell =>
-      cell.classList.contains('empty') ? '-' : cell.classList.contains('back') ? '?' :
-        cell.dataset.card || '!').join('');
-  }));
-  const expected = game.state.cols.map(c => c.replace(/[a-z]/g, '?').padStart(12, '-'));
-  assert.deepEqual(actual, expected);
-  assert.equal(await readNumber(page, '#steps'), game.state.steps);
-  assert.equal(await readNumber(page, '#completed'), game.state.cols.filter(Engine.complete).length);
+// # 仅收集可见牌、列顶空位、问号、槽位及操作栏的显示值。
+async function board(page) {
+  return page.evaluate(() => {
+    const read = id => Number(document.getElementById(id).textContent.match(/\d+/)?.[0]);
+    const at = i => document.querySelector('.place[data-pos="' + i + '"]');
+    const cols = Array.from({length: 12}, (_, i) =>
+      Array.from(at(i).querySelectorAll('.cell'), cell =>
+        cell.classList.contains('empty') ? '-' : cell.classList.contains('back') ? '?' :
+          cell.dataset.card || '!').join(''));
+    const slots = Array.from({length: 6}, (_, i) =>
+      at(i + 12).querySelector('[data-card]')?.dataset.card || null);
+    return {cols, slots, steps: read('steps'), completed: read('completed'), left: read('left'),
+      disabled: document.getElementById('undo').disabled};
+  });
+}
+
+async function inspectBoard(page, game, label = '参考局') {
+  const {state, history} = game;
+  const actual = await board(page);
+  assert.deepEqual(actual, {
+    cols: state.cols.map(c => c.replace(/[a-z]/g, '?').padStart(12, '-')),
+    slots: state.slots, steps: state.steps, completed: state.cols.filter(Engine.complete).length,
+    left: history.length, disabled: history.length === 0
+  }, label);
+  const hidden = actual.cols.join('').match(/\?/g)?.length ?? 0;
+  assert.equal(actual.steps, 108 - hidden, '计步与问号减少量相同');
 }
 
 async function opening(page) {
-  await inspectBoard(page, fixture(0));
+  await page.waitForSelector(place(0));
+  const start = await board(page);
+  for (const col of start.cols) assert.match(col, /^-[A-J]\?{8}X\?$/);
+  assert.deepEqual(start.slots, Array(6).fill(null));
+  assert.deepEqual([start.steps, start.completed, start.left, start.disabled], [0, 0, 0, true]);
   const backs = page.locator('.place .cell.back');
   assert.equal(await backs.count(), 108);
   assert(await backs.evaluateAll(nodes => nodes.every(node => !node.hasAttribute('data-card') &&
     !/小草|小羊|奶酪|草莓|南瓜|牛奶|薯条|大葱|葡萄|蓝莓|炸弹/.test(
       [node, ...node.querySelectorAll('[aria-label],[title],title')].map(n =>
         [n.getAttribute('aria-label'), n.getAttribute('title'), n.textContent].join(' ')).join(' ')))));
-  // 验证内联图标有实际可见的矢量内容，能在项目子路径或离线时正常引用。
   const icons = await page.locator('.place .cell[data-card]').evaluateAll(nodes =>
     nodes.filter(n => [...n.querySelectorAll('svg')].some(svg => {
       const b = svg.getBBox();
       return b.width > 0 && b.height > 0;
     })).length);
-  assert.equal(icons, 24);
-  await click(page, 5);
-  await page.waitForSelector(place(5) + '.selected');
-  const legal = await page.locator('.place.target').evaluateAll(nodes => nodes.map(el => +el.dataset.pos));
-  assert.deepEqual(legal.sort((a,b) => a - b), [11,12,13,14,15,16,17]);
-  await escape(page);
-  assert.equal(await page.locator('.place.selected').count(), 0);
-  await move(page, 5, 11, 1);
-  await inspectBoard(page, fixture(1));
-  await page.reload();
-  await atStep(page, 1);
-  await inspectBoard(page, fixture(1));
-  await page.click('#undo');
-  await atStep(page, 0);
-  await page.reload();
-  await atStep(page, 0);
-  await inspectBoard(page, fixture(0));
+  assert.equal(icons, 24, '所有明牌图标可绘制');
+  return start;
 }
 
-async function exportGame(page) {
-  await page.click('#settings');
-  const event = page.waitForEvent('download');
-  await page.click('#export');
-  const download = await event;
-  const data = await fs.readFile(await download.path(), 'utf8');
-  await escape(page);
-  return data;
+// # 等搬运和翻面效果消失，避免连点保护吞掉下一次输入。
+async function move(page, from, to, count = 1) {
+  await click(page, from);
+  const preview = page.locator(place(to) + '.target .preview');
+  assert.equal(Number((await preview.textContent()).match(/\d+/)?.[0]), count, '落点张数');
+  await click(page, to);
+  await page.locator('.flying').first().waitFor({state:'detached'});
 }
 
-async function importGame(page, text, expected) {
+async function settings(page, first = false) {
   await page.click('#settings');
-  await page.setInputFiles('#importFile', {name: 'game.json', mimeType: 'application/json', buffer: Buffer.from(text)});
-  if (!expected) {
-    await page.waitForFunction(() => document.querySelector('#toast')?.textContent.includes('版本'));
-    await page.waitForSelector('#toast', {state: 'visible'});
-    assert.equal(await page.locator('dialog[open]').count(), 0);
-    return;
+  assert.equal(await page.locator('#export, #importFile, #record').count(), 0, '无存档和历史记录界面');
+  const sound = page.locator('#sound');
+  if (first) {
+    assert(await sound.isChecked(), '默认开启音效');
+    await sound.uncheck();
+    await escape(page);
+    await page.click('#settings');
+    assert(!await sound.isChecked(), '同一页面内可以静音');
+    await sound.check();
+    assert(await sound.isChecked(), '重新开启音效');
   }
+  const reduce = page.locator('#reduce');
+  if (!await reduce.isChecked()) await reduce.check();
+  assert(await reduce.isChecked());
+  await escape(page);
+}
+
+async function reference(page, confirm = false) {
+  await page.click('#settings');
+  await page.click('#reference');
+  if (confirm) await page.click('#confirm');
+  await inspectBoard(page, newReference());
+}
+
+// # 随机局不依赖可解性或特定顶牌。任一开局都能从列顶暂存一张。
+// # 只在测试上下文里检查浏览器实际解码和播放的音频缓冲，不读取或修改设备音量。
+function observeAudio() {
+  const prototype = window.AudioBufferSourceNode?.prototype;
+  if (!prototype) return;
+  const start = prototype.start;
+  window.playedEffects = [];
+  prototype.start = function(...params) {
+    const sound = this.buffer;
+    if (sound) {
+      const nonzero = sound.getChannelData(0).some(value=>Math.abs(value)>0.001);
+      window.playedEffects.push({duration:sound.duration,nonzero});
+    }
+    return start.apply(this,params);
+  };
+}
+
+async function soundChecks(page) {
+  const played = () => page.evaluate(() => window.playedEffects);
+  await page.waitForFunction(()=>window.playedEffects?.length>=4);
+  const notes = await played();
+  assert(notes.every(note=>note.nonzero),'浏览器解码的音效不能为空');
+  assert(notes.some(note=>Math.abs(note.duration-.221)<.005),'播放落牌声');
+  assert(notes.some(note=>Math.abs(note.duration-.19)<.005),'播放选牌或翻面声');
+  await page.click('#speaker');
+  assert.equal(await page.getAttribute('#speaker','aria-pressed'),'false');
+  const n = (await played()).length;
+  await move(page,2,12);
+  await page.click('#undo');
+  assert.equal((await played()).length,n,'静音后不再播放音效');
+  await page.click('#speaker');
+  await page.waitForFunction(old=>window.playedEffects.length>old,n);
+  assert.equal(await page.getAttribute('#speaker','aria-pressed'),'true');
+}
+
+async function randomPlay(page) {
+  const original = await opening(page);
+  await move(page, 0, 17);
+  const first = await board(page);
+  assert.equal(first.slots[5], original.cols[0][1]);
+  assert.deepEqual([first.steps, first.left], [1, 1]);
+  await page.click('#undo');
+  assert.deepEqual(await board(page), original);
+  await click(page, 0);
+  await page.locator(place(17)).dblclick({delay:10});
+  await page.locator('.flying').first().waitFor({state:'detached'});
+  assert.deepEqual(await board(page), first, '连点落点只结算一次');
+  await page.click('#undo');
+  assert.deepEqual(await board(page), original);
+  await soundChecks(page);
+  await settings(page, true);
+  await move(page, 0, 17);
+  assert.deepEqual(await board(page), first, '撤回后再翻开同一张');
+  await page.click('#restart');
   await page.click('#confirm');
-  await atStep(page, expected.state.steps);
-  await inspectBoard(page, expected);
+  assert.deepEqual(await opening(page), original, '重玩保持牌序');
+  await move(page, 0, 17);
+  assert.deepEqual(await board(page), first);
+  await page.click('#new');
+  await page.waitForSelector('#confirm');
+  await escape(page);
+  assert.deepEqual(await board(page), first);
+  await page.click('#new');
+  await page.click('#confirm');
+  const fresh = await opening(page);
+  await page.click('#new');
+  const another = await opening(page);
+  assert(new Set([original, fresh, another].map(g => g.cols.join(''))).size > 1, '新局重新洗牌');
+  await move(page, 1, 12);
+  await page.click('#settings');
+  await page.locator('#sound').uncheck();
+  await escape(page);
+  await page.reload();
+  const reloaded = await opening(page);
+  assert.notDeepEqual(reloaded, another, '刷新进入新随机局');
+  await settings(page, true);
+}
+
+// # 用正式引擎作对照，通过真实点击复现操作，逐次比对翻牌次数和撤回余量。
+async function play(page, game, token) {
+  const [from, to] = resolve(game.state, token);
+  const before = game.state.steps;
+  const result = Engine.move(game, from, to);
+  assert(result.ok, token);
+  assert.equal(game.state.steps, before + Number(result.flipped));
+  await move(page, from, to, result.count);
+  await inspectBoard(page, game, token);
+  return result;
 }
 
 async function controls(page) {
+  await reference(page);
+  const trial = newReference();
   await page.click('#help');
   await page.waitForSelector('dialog[open]');
+  await escape(page);
+  await click(page, 5);
+  const legal = await page.locator('.place.target').evaluateAll(nodes => nodes.map(el => +el.dataset.pos));
+  assert.deepEqual(legal.sort((a,b) => a - b), [11,12,13,14,15,16,17]);
   await escape(page);
   await click(page, 0);
   await click(page, 0);
   assert.equal(await page.locator('.place.selected').count(), 0);
   await click(page, 0);
   await click(page, 1);
-  await page.waitForSelector('#toast', {state: 'visible'});
+  await page.waitForSelector('#toast', {state:'visible'});
   assert.match(await page.textContent('#toast'), /相同/);
   await escape(page);
-  await inspectBoard(page, fixture(0));
+  await inspectBoard(page, trial);
 
-  // 点在下方的问号或炸弹上，均不能透视或从中间抽牌。
+  // # 点暗牌和炸弹都不能越过列顶。
   for (const selector of ['.back', '[data-card="X"]']) {
     const box = await page.locator(place(0) + ' .cell' + selector).first().boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await inspectBoard(page, fixture(0));
+    await inspectBoard(page, trial);
     if (await page.locator('.place.selected').count()) {
       await click(page, 17);
-      await atStep(page, 1);
-      await page.waitForTimeout(550);
-      assert.equal((await saved(page)).state.slots[5], 'A');
+      assert.equal((await board(page)).slots[5], 'A');
       await page.click('#undo');
-      await atStep(page, 0);
+      await inspectBoard(page, trial);
     }
   }
+
+  // # 第一次翻牌之后取走一张叠放的牛奶，不翻牌、不计步。
+  // # 此时撤回应一并恢复暂存、叠牌和刚才翻开的问号。
   for (const shortcut of ['Control+z', 'Meta+z']) {
-    await move(page, 5, 11, 1);
+    await play(page, trial, '6>12');
+    assert(!(await play(page, trial, '12>S')).flipped);
+    assert.deepEqual([trial.state.steps, trial.history.length], [1, 1]);
     await page.keyboard.press(shortcut);
-    await atStep(page, 0);
-    await inspectBoard(page, fixture(0));
+    assert(Engine.undo(trial));
+    await inspectBoard(page, trial);
   }
-  await click(page, 5);
-  await page.locator(place(11)).dblclick({delay: 10});
-  await atStep(page, 1);
-  await page.waitForTimeout(550);
-  assert.deepEqual(await saved(page), fixture(1), '连续点击只能结算一次');
-  await page.click('#undo');
-  await atStep(page, 0);
-  await page.click('#settings');
-  const reduce = page.locator('#reduce');
-  if (!await reduce.isChecked()) {
-    const label = page.locator('label[for="reduce"], label:has(#reduce)').first();
-    if (await label.count()) await label.click();
-    else await reduce.check();
-  }
-  assert(await reduce.isChecked());
-  await escape(page);
 
-  await move(page, 5, 11, 1);
-  const text = await exportGame(page);
-  assert.deepEqual(Saves.decode(text), fixture(1));
-  await page.click('#new');
-  await page.waitForSelector('#confirm');
-  await escape(page);
-  await inspectBoard(page, fixture(1));
-  await page.click('#new');
-  await page.click('#confirm');
-  await atStep(page, 0);
-  const fresh = await saved(page);
-  assert.equal(fresh.kind, 'random');
-  assert.notDeepEqual(fresh.initial, Deals.reference);
-  await move(page, 0, 17, 1);
-  await page.click('#restart');
-  await page.click('#confirm');
-  await atStep(page, 0);
-  assert.deepEqual(await saved(page), fresh, '重玩应恢复同一新局暗牌顺序');
-  await move(page, 0, 17, 1);
-  await page.click('#settings');
-  await page.click('#reference');
-  await page.click('#confirm');
-  await atStep(page, 0);
-  await inspectBoard(page, fixture(0));
-  await importGame(page, text, fixture(1));
-  await importGame(page, '{"version":999}');
-  assert.deepEqual(await saved(page), fixture(1), '拒绝坏档时不得覆盖进度');
-  return text;
+  // # 两次翻牌之间的纯移动保留在第二次翻牌的撤回点内。
+  await play(page, trial, '6>12');
+  await play(page, trial, '12>S');
+  await play(page, trial, '8>6');
+  await play(page, trial, 'SF>12');
+  await page.click('#undo');
+  assert(Engine.undo(trial));
+  await inspectBoard(page, trial);
+  assert.equal(trial.state.slots[0], 'F');
+  await page.click('#undo');
+  assert(Engine.undo(trial));
+  await inspectBoard(page, trial);
 }
 
-async function endgame(page) {
-  // 两个真实满槽盘面。第一个还可以取回三枚炸弹，另一个再走一步才无路。
-  const full = fixture(104);
-  await importGame(page, Saves.encode(full), full);
-  assert.equal(await page.locator('dialog[open]').count(), 0);
-  for (const slot of [12, 14, 15]) {
-    const n = full.state.steps + 1;
-    await move(page, slot, 2, n);
-    assert(Engine.move(full, slot, 2).ok);
-    assert.deepEqual(await saved(page), full);
+async function undoAndStuck(page) {
+  const trial = newReference();
+  for (const token of route.slice(0,13)) await play(page, trial, token);
+  for (let i = 0; i < 5; i++) {
+    await page.click('#undo');
+    assert(Engine.undo(trial));
+    await inspectBoard(page, trial);
   }
-  await move(page, 11, 10, 108, 2);
-  await inspectBoard(page, fixture(108));
-  assert.deepEqual(await saved(page), fixture(108));
-  const almostStuck = fixture(0, '12>6 2>12 2>12 2>4 2>7 2>5 11>2 11>S 11>S 11>2 11>S 10>11 10>S 10>S 10>S 2>10 2>11 2>3'.split(' '));
-  await importGame(page, Saves.encode(almostStuck), almostStuck);
-  assert.equal(await page.locator('dialog[open]').count(), 0);
-  await move(page, 1, 10, 19);
-  const stuck = page.locator('dialog[open]').filter({hasText: '暂时无路可走'});
-  await stuck.getByRole('button', {name: /撤回/}).click();
-  await atStep(page, 18);
-  await inspectBoard(page, almostStuck);
-  const last = fixture(144);
-  await importGame(page, Saves.encode(last), last);
-  assert.equal(await page.locator('dialog[open]').count(), 0);
-  await move(page, 12, 7, 145);
-  await page.waitForSelector('dialog[open] #view');
-  await page.click('#view');
-  await inspectBoard(page, fixture(145));
-  await page.click('#settings');
-  assert.equal(await readNumber(page, '#record'), 145);
-  await escape(page);
-  await page.click('#undo');
-  await atStep(page, 144);
-  await inspectBoard(page, last);
+  assert(await page.locator('#undo').isDisabled());
+  await page.keyboard.press('Control+z');
+  await inspectBoard(page, trial, '第六次撤回无效');
+
+  await reference(page, true);
+  const stuck = newReference();
+  const sequence = '12>6 2>12 2>12 2>4 2>7 2>5 11>2 11>S 11>S 11>2 11>S 10>11 10>S 10>S 10>S 2>10 2>11 2>3 2>11';
+  for (const token of sequence.split(' ')) {
+    await play(page, stuck, token);
+    assert.equal(await page.locator('dialog[open]').count(), Engine.hasMove(stuck.state) ? 0 : 1);
+  }
+  const modal = page.locator('dialog[open]').filter({hasText:'暂时无路可走'});
+  await modal.getByRole('button', {name:/撤回/}).click();
+  assert(Engine.undo(stuck));
+  await inspectBoard(page, stuck, '无路局面撤回至上一次翻牌前');
 }
 
-// # 可选的整局界面验收，逐次点击真实棋盘，并核对预览、牌面、存档和结局。
 async function completeRoute(page) {
-  const trial = fixture(0);
-  await importGame(page, Saves.encode(trial), trial);
-  for (const token of Deals.route) {
-    const [from,to] = Deals.resolve(trial.state,token);
-    const {count,ok} = Engine.move(trial,from,to);
-    assert(ok, token);
-    await click(page,from);
-    const preview = page.locator(place(to) + '.target .preview');
-    assert.equal(Number((await preview.textContent()).match(/\d+/)?.[0]), count, token);
-    await click(page,to);
-    await inspectBoard(page,trial);
-    assert.deepEqual(await saved(page),trial);
-    assert.equal(await page.locator('dialog[open]').count(), Engine.won(trial.state) ? 1 : 0);
+  await reference(page, true);
+  const trial = newReference();
+  let flips = 0;
+  for (const [i, token] of route.entries()) {
+    const result = await play(page, trial, token);
+    flips += Number(result.flipped);
+    assert.equal(await page.locator('dialog[open]').count(), i === 144 ? 1 : 0);
+    if (i === 103) assert(trial.state.slots.every(Boolean), '第 104 次操作满槽但未失败');
+    if (i >= 103 && i <= 107) assert.equal(trial.state.steps, 90);
+    if (i === 107) assert.equal(result.count, 2, '第 108 次操作受目标容量限制');
   }
+  assert(await page.evaluate(()=>window.playedEffects.some(s=>s.duration>.8 && s.nonzero)), '整列完成音效');
+  assert.equal(route.length, 145);
+  assert.equal(flips, 108);
+  assert.equal(trial.state.steps, 108);
+  assert(Engine.won(trial.state));
   await page.click('#view');
   assert.equal(await page.locator('.number .icon').count(), 11);
   if (process.env.WIN_SCREENSHOT) await page.screenshot({path:process.env.WIN_SCREENSHOT});
-  console.log('通过：逐次点击完成参考局 145 步、存档比对、11 列对勾和通关弹窗');
+  await page.click('#undo');
+  assert(Engine.undo(trial));
+  assert.equal(trial.state.steps, 107);
+  await inspectBoard(page, trial, '撤回胜局最后一次翻牌');
+  console.log('通过：参考局 145 次操作、108 次翻牌、满槽、限容、胜利及撤回');
 }
 
-async function run(browser, url, {live = false, blocked = false, data} = {}) {
-  const context = await browser.newContext({viewport: {width: 1440, height: 900}, acceptDownloads: true});
-  // # Playwright 的 WebKit 离线模式连 file: 导航也拦截，改为逐一阻断网络请求。
+async function run(browser, url, {live = false, blocked = false} = {}) {
+  const context = await browser.newContext({viewport: {width: 1440, height: 900}});
+  // # WebKit 的模拟断网也阻断 file:，改为只拦截 HTTP 和 HTTPS。
   if (!live && browser.browserType().name() === 'webkit') {
     await context.route(/^https?:/i, route => route.abort('internetdisconnected'));
   } else if (!live) await context.setOffline(true);
   if (blocked) await context.addInitScript(() => {
-    Object.defineProperty(window, 'localStorage', {get() {throw new DOMException('已禁用', 'SecurityError');}});
+    for (const key of ['localStorage','sessionStorage']) {
+      Object.defineProperty(window, key, {get() {throw new DOMException('已禁用', 'SecurityError');}});
+    }
   });
+  await context.addInitScript(observeAudio);
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
   const errors = [];
@@ -297,27 +342,33 @@ async function run(browser, url, {live = false, blocked = false, data} = {}) {
   page.on('requestfailed', req => errors.push(req.url()));
   page.on('request', req => {if (!live && /^https?:/.test(req.url())) errors.push(req.url());});
   try {
-    const response = await page.goto(url, {timeout: 30000});
-    if (live) assert(response?.ok(), `线上状态码 ${response?.status()}`);
+    const response = await page.goto(url, {timeout:30000});
+    if (live) assert(response?.ok(), '线上状态码 ' + response?.status());
     await page.waitForSelector(place(0));
     if (blocked) {
-      await importGame(page, data, fixture(1));
-      await move(page, 7, 5, 2);
-      assert.deepEqual(Saves.decode(await exportGame(page)), fixture(2));
-      console.log('通过：禁用本地存储时导入、移动和导出');
+      const initial = await opening(page);
+      await move(page, 4, 14);
+      await page.click('#undo');
+      assert.deepEqual(await board(page), initial);
+      console.log('通过：禁用所有网页存储时开局、翻牌和撤回');
     } else {
       await layout(page);
-      await opening(page);
-      console.log('通过：三档窗口、图标、首步、刷新、撤回和再次刷新', live ? page.url() : '离线单文件');
+      await randomPlay(page);
+      await controls(page);
+      console.log('通过：三档窗口、图标、随机开局、音效开关、刷新、重玩和混合撤回', live ? page.url() : '离线单文件');
       if (!live) {
-        data = await controls(page);
-        await endgame(page);
+        await undoAndStuck(page);
         if (process.env.FULL_ROUTE) await completeRoute(page);
-        console.log('通过：快捷键、切换、重玩、存档、满槽取回、限容预览、无路提示和胜利');
+        console.log('通过：滚动撤回五次、无路提示及恢复');
       }
+      // # 在全新上下文中验证本局不写入永久存档。
+      const written = await page.evaluate(() => {
+        try { return [...Object.keys(localStorage), ...Object.keys(sessionStorage)]; }
+        catch { return []; }
+      });
+      assert.deepEqual(written, [], '不应写入浏览器存储');
     }
     assert.deepEqual(errors, [], '不得出现控制台错误、页面异常或资源请求失败');
-    return data;
   } finally {
     if (errors.length) console.error(errors);
     await context.close();
@@ -326,9 +377,9 @@ async function run(browser, url, {live = false, blocked = false, data} = {}) {
 
 async function main() {
   const channel = process.env.CHANNEL || 'chrome';
-  const bundled = ['chromium', 'webkit', 'firefox'].includes(channel);
+  const bundled = ['chromium','webkit','firefox'].includes(channel);
   const browser = await (bundled ? playwright[channel] : playwright.chromium).launch({
-    headless: true, ...(bundled ? {} : {channel})
+    headless:true, ...(bundled ? {} : {channel})
   });
   console.log(process.platform, process.arch, channel, browser.version());
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'twelve-trays-'));
@@ -336,13 +387,13 @@ async function main() {
     const copy = path.join(dir, 'index.html');
     await fs.copyFile(path.resolve(__dirname, '../docs/index.html'), copy);
     const url = pathToFileURL(copy).href;
-    const data = await run(browser, url);
-    await run(browser, url, {blocked: true, data});
-    if (process.env.LIVE_URL) await run(browser, process.env.LIVE_URL, {live: true});
+    await run(browser, url);
+    await run(browser, url, {blocked:true});
+    if (process.env.LIVE_URL) await run(browser, process.env.LIVE_URL, {live:true});
   } finally {
     await browser.close();
-    await fs.rm(dir, {recursive: true, force: true});
+    await fs.rm(dir, {recursive:true, force:true});
   }
 }
 
-main().catch(e => {console.error(e); process.exitCode = 1;});
+main().catch(e => { console.error(e); process.exitCode = 1; });

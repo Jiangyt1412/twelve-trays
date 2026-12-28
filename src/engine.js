@@ -1,4 +1,4 @@
-// 列字符串由顶到底，大写为明牌，小写为暗牌。空位省略，渲染时统一在上方补齐。
+// # 列字符串由顶到底，大写为明牌，小写为暗牌。空位省略，渲染时统一在上方补齐。
 const Engine = (() => {
   const COLUMNS = 12, SLOTS = 6, HEIGHT = 12, HISTORY = 5;
   const faceUp = card => typeof card === 'string' && /^[A-JX]$/.test(card);
@@ -13,7 +13,7 @@ const Engine = (() => {
     };
   }
 
-  // 只数已经翻开的同类牌；大小写不同的同类牌也不能一起搬运。
+  // # 只数已经翻开的同类牌；大小写不同的同类牌也不能一起搬运。
   function run(state, pos) {
     if (!isPosition(pos) || !faceUp(top(state, pos))) return 0;
     if (pos >= COLUMNS) return 1;
@@ -36,7 +36,7 @@ const Engine = (() => {
 
   const reject = reason => ({ok: false, reason, count: 0, card: null});
 
-  // 选中预览、玩家操作、无路检测和回放都使用同一个合法性判定。
+  // # 选中预览、玩家操作、无路检测和回放都使用同一个合法性判定。
   function plan(state, from, to) {
     if (!isPosition(from) || !isPosition(to)) return reject('位置无效');
     if (from === to) return reject('请选择其他位置');
@@ -68,7 +68,7 @@ const Engine = (() => {
     let flipped = false;
     if (from < COLUMNS) {
       const left = cols[from].slice(count);
-      // 先搬完本次选定的牌，再仅翻开新的顶牌。已露出的炸弹也按普通明牌处理。
+      // # 先搬完本次选定的牌，再仅翻开新的顶牌。已露出的炸弹也按普通明牌处理。
       flipped = left.length > 0 && !faceUp(left[0]);
       cols[from] = flipped ? left[0].toUpperCase() + left.slice(1) : left;
     } else {
@@ -77,10 +77,12 @@ const Engine = (() => {
     if (to < COLUMNS) cols[to] = card.repeat(count) + cols[to];
     else slots[to - COLUMNS] = card;
 
-    // 不原地改动历史局面，牌列字符串可安全共享。翻牌和搬运合用一次快照。
-    game.history.push(before);
-    if (game.history.length > HISTORY) game.history.shift();
-    game.state = {cols, slots, steps: before.steps + 1};
+    // # 只在翻开问号时记录操作前的完整局面。其余搬运既不计步，也不挤占撤回历史。
+    if (flipped) {
+      game.history.push(before);
+      if (game.history.length > HISTORY) game.history.shift();
+    }
+    game.state = {cols, slots, steps: before.steps + Number(flipped)};
     return {...action, flipped};
   }
 

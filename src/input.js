@@ -1,46 +1,50 @@
-// # 输入、弹窗和自动存档。一次搬运只调用一次正式规则，动画期间不接受新的搬运。
+// # 本局状态、音效开关、动画开关均只存在于当前页面内存。
 const $ = View.byId;
 const dialog = $('dialog');
-const kindName = kind => kind === 'reference' ? '参考局' : '随机局';
-const fresh = () => Engine.create(Deals.reference);
-let game, selected = null, busy = false, canSave = true, toastTimer;
+const randomGame = previous => Engine.create(Deals.generate(previous).initial,'random');
+let game = randomGame(), selected = null, busy = false, quiet = false, toastTimer;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let quiet = false, lastWin = 0;
-// # 只记本浏览器最近一次实际走完的步数。读档或打开胜局不会刷新个人记录。
-try {
-  const stored = Number(localStorage.getItem('twelve-trays.lastWin'));
-  if (Number.isSafeInteger(stored) && stored > 0) lastWin = stored;
-} catch {}
-try { quiet = localStorage.getItem('twelve-trays.reduce')==='1'; } catch {}
 const draw = () => View.draw(game,selected);
+
 function toast(message, ms=1800) {
   clearTimeout(toastTimer);
   $('toast').hidden = !message;
   $('toast').textContent = message;
   toastTimer = setTimeout(()=>$('toast').hidden=true,ms);
 }
-function save() {
-  const previous = canSave;
-  canSave = Saves.save(game);
-  if (previous && !canSave) toast('自动保存不可用，可在设置中导出存档',4000);
+
+function setSound(on) {
+  Sound.setEnabled(on);
+  $('speaker').setAttribute('aria-pressed',String(on));
+  $('speaker').title = on ? '关闭音效' : '开启音效';
+  $('speaker').innerHTML = View.icon(on?'volume':'mute');
+  if ($('sound')) $('sound').checked = on;
 }
+
 function select(i) {
   selected = i;
   draw();
-  if (i!==null) $('live').textContent = View.positions[i].getAttribute('aria-label');
+  if (i!==null) {
+    Sound.pick();
+    $('live').textContent = View.positions[i].getAttribute('aria-label');
+  }
 }
+
 function clear() {
   if (selected!==null) select(null);
   toast('');
 }
+
 function undo() {
   if (busy || !Engine.undo(game)) return;
   selected = null;
-  save();
   draw();
-  $('live').textContent = '已撤回，当前 '+game.state.steps+' 步';
+  Sound.undo();
+  $('live').textContent = '已退回上次翻牌之前，当前已翻开 '+game.state.steps+' 张问号牌';
   toast('');
 }
+
+// # 先检查落点，再一次性完成搬运。只有翻开了问号，规则引擎才会增加步数和可撤回次数。
 async function play(i) {
   if (busy || dialog.open) return;
   if (Engine.won(game.state)) return outcome();
@@ -53,29 +57,28 @@ async function play(i) {
   const from = selected;
   const plan = Engine.plan(game.state,from,i);
   if (!plan.ok) return toast(plan.reason);
-  const motion = !quiet && !reduced.matches;
+  const motion = !quiet && !reduced.matches && !!Element.prototype.animate;
   const rects = motion ? View.startRects(from,plan.count) : [];
   busy = true;
   try {
     const result = Engine.move(game,from,i);
     if (!result.ok) return toast(result.reason);
     selected = null;
-    save();
     draw();
-    $('live').textContent = View.names[result.card]+' '+result.count+' 张已移至'+View.label(i)+'，共 '+game.state.steps+' 步';
-    if (Engine.won(game.state)) {
-      lastWin = game.state.steps;
-      try { localStorage.setItem('twelve-trays.lastWin',String(lastWin)); } catch {}
-    }
+    const completed = i<12 && Engine.complete(game.state.cols[i]);
+    Sound.move(result.flipped,completed,Engine.won(game.state),motion);
+    $('live').textContent = View.names[result.card]+' '+result.count+' 张已移至'+View.label(i)+
+      (result.flipped?'，翻开一张问号牌，共 '+game.state.steps+' 步':'，未翻牌，步数不变');
     if (motion) await View.animate(from,i,result,rects);
   } finally {
     busy = false;
   }
   outcome();
 }
+
 View.positions.forEach((button,i)=>button.addEventListener('click',()=>play(i)));
 function closeDialog() { if (dialog.open) dialog.close(); }
-function show(title, content) {
+function show(title,content) {
   clear();
   dialog.innerHTML = '<button class="close" aria-label="关闭">'+View.icon('close')+'</button>'+
     '<h2 id="dialogTitle">'+title+'</h2>'+content;
@@ -83,44 +86,36 @@ function show(title, content) {
   if (!dialog.open) dialog.showModal();
   dialog.querySelector('.close').focus({preventScroll:true});
 }
+
 const button = (id,label,primary=false) => '<button id="'+id+'" class="btn'+(primary?' green':'')+'">'+label+'</button>';
-function confirmChange(title,body,caption,action) {
-  show(title, '<p>'+body+'</p><div class="actions">'+button('cancel','取消')+button('confirm',caption,true)+'</div>');
-  $('cancel').onclick = closeDialog;
-  $('confirm').onclick = () => { closeDialog(); action(); };
-}
-function replace(next) {
-  game = next;
-  selected = null;
-  draw();
-  save();
-  outcome();
-}
 function start(mode) {
   if (busy) return;
   const restart = mode==='restart', reference = mode==='reference';
   const title = restart?'重玩本局':reference?'切换到参考局':'新一局';
-  const body = restart?'牌序和暗牌位置保持不变。':reference?'将重新开始固定的参考局。':'将为你生成一局新的可解牌局。';
+  const body = restart?'这局的牌序保持不变。':reference?'将从固定的参考局开始。':'120 张普通牌将重新洗牌，炸弹位置不变。';
   const change = () => {
     closeDialog();
-    try {
-      const next = restart ? Engine.create(game.initial,game.kind) :
-        reference ? fresh() : Engine.create(Deals.generate(game.initial).initial,'random');
-      replace(next);
-      toast(restart?'已恢复本局开局':reference?'已开启参考局':'新一局已就绪');
-    } catch (e) { toast(e.message,3500); }
+    game = restart ? Engine.create(game.initial,game.kind) :
+      reference ? Engine.create(Deals.reference) : randomGame(game.initial);
+    selected = null;
+    draw();
+    toast(restart?'已恢复本局开局':reference?'已开启参考局':'新一局已就绪',1100);
   };
-  if (game.state.steps) {
-    confirmChange(title,body+'当前 '+game.state.steps+' 步进度和撤回记录将被替换。',title,change);
+  if (game.state.steps>0) {
+    show(title,'<p>'+body+'当前进度和撤回记录将清空。</p><div class="actions">'+
+      button('cancel','取消')+button('confirm',title,true)+'</div>');
+    $('cancel').onclick = closeDialog;
+    $('confirm').onclick = change;
   } else change();
 }
+
+// # 108 张问号都已翻开时，可能仍有未归位的牌。只按实际棋盘判断结局。
 function outcome() {
   const win = Engine.won(game.state);
   if (!win && Engine.hasMove(game.state)) return;
-  const count = game.state.steps;
   show(win?'全部收纳完成！':'暂时无路可走',
-    (win?'<svg class="medal" aria-hidden="true"><use href="#card-B"/></svg><p>11 列全部归位，道具区已清空。本局用了 <strong>'+count+' 步</strong>。</p>':
-      '<p>当前没有合法的搬运、存入或取回操作。'+(game.history.length?'可以撤回上一步，再试试其他放法。':'撤回次数已用完，可以重玩或换局。')+'</p>')+
+    (win?'<svg class="medal" aria-hidden="true"><use href="#card-B"/></svg><p>132 张牌各归其位，11 列全部整齐，道具区已清空。</p>':
+      '<p>现在没有可以搬动、暂存或取回的牌。'+(game.history.length?'可以退回最近一次翻牌前，试试其他放法。':'可以重玩或换局。')+'</p>')+
     '<div class="actions">'+button('view','查看棋盘')+(!win && game.history.length?button('backStep','撤回',true):'')+
     button('again','重玩本局')+button('another','新一局',win || !game.history.length)+'</div>');
   $('view').onclick = closeDialog;
@@ -128,62 +123,41 @@ function outcome() {
   $('again').onclick = () => start('restart');
   $('another').onclick = () => start('new');
 }
+
 function help() {
   if (busy) return;
   const line = (card,text) => '<div class="helpLine">'+View.image(card)+'<div>'+text+'</div></div>';
   show('怎么玩',
     line('B','<strong>整理 11 列</strong>　每列装满 12 张同类明牌，留一列空着，清空道具区就能通关。')+
     line('D','<strong>点两次搬牌</strong>　选一列，再点同类列或空列。只搬顶部相连的同类明牌，绿色数字表示能放几张。')+
-    line('back','<strong>露出就翻开</strong>　每次只翻开新露出的那一张。即便同类，也要等下次才能移动。')+
-    line('X','<strong>炸弹也要收好</strong>　炸弹不会爆炸。上面的牌搬完才能移动它，搬走后才能翻开底牌。')+
-    line('C','<strong>灵活暂存</strong>　选列后点空槽，只存一张。点任意已占用槽，再点棋盘就能取回。')+
-    '<p class="note">再点原列或按 Esc 取消。按 ⌘ Z 或 Ctrl Z 撤回，最多保留最近 5 步。设置中可切换参考局或导出存档。</p>');
+    line('C','<strong>灵活暂存</strong>　选列后点空槽，只存一张。点任意有牌的槽，再点合适的列就能取回。')+
+    line('back','<strong>翻问号才算一步</strong>　露出的问号自动翻开一张。只挪明牌不计步。撤回会回到上次翻牌动作前，之后的搬运也会一并还原。')+
+    line('X','<strong>炸弹也要收好</strong>　炸弹不会爆炸。露出它不计步，移走它翻开底牌才计一步。')+
+    '<p class="note">再点原列或按 Esc 取消。按 ⌘ Z 或 Ctrl Z 撤回，最多可退回最近 5 次翻牌。刷新即开新局。</p>');
 }
+
 function settings() {
   if (busy) return;
-  show('设置与存档',
-    '<div class="row"><span>当前牌局　<strong>'+kindName(game.kind)+'</strong></span>'+button('reference','参考局')+'</div>'+
-    (lastWin ? '<p id="record">上次通关用了 <strong>'+lastWin+' 步</strong></p>' : '')+
+  const current = game.kind==='reference'?'参考局':'随机局';
+  show('游戏设置',
+    '<div class="row"><span>当前牌局　<strong>'+current+'</strong></span>'+button('reference','参考局')+'</div>'+
+    '<label class="row" for="sound">游戏音效<input id="sound" type="checkbox"></label>'+
     '<label class="row" for="reduce">减少动态效果<input id="reduce" type="checkbox"></label>'+
     '<p class="note">'+(reduced.matches?'已跟随系统减少动态效果。':'')+
-    (canSave?'进度自动保存在本浏览器。':'本浏览器无法自动保存，请及时导出存档。')+'网页、离线文件或其他浏览器之间，可用存档转移进度。</p>'+
-    '<div class="actions">'+button('export',View.icon('save')+'导出存档',true)+button('import',View.icon('open')+'导入存档')+'</div>'+
-    '<input id="importFile" type="file" accept=".json,application/json" hidden>');
+    '随机局不保证有解。重玩保留本局牌序，刷新或重新打开会直接开新局。想玩有解的固定牌局，可选“参考局”。</p>');
   $('reference').onclick = () => start('reference');
+  $('sound').checked = Sound.enabled;
+  $('sound').onchange = event => setSound(event.target.checked);
   $('reduce').checked = quiet || reduced.matches;
   $('reduce').disabled = reduced.matches;
-  $('reduce').onchange = event => {
-    quiet = event.target.checked;
-    try { localStorage.setItem('twelve-trays.reduce',quiet?'1':'0'); } catch {}
-  };
-  $('export').onclick = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([Saves.encode(game)],{type:'application/json'}));
-    a.download = '十二列收纳铺-'+kindName(game.kind)+'-'+game.state.steps+'步.save.json';
-    dialog.append(a);
-    a.click();
-    a.remove();
-    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
-  };
-  $('import').onclick = () => $('importFile').click();
-  $('importFile').onchange = async event => {
-    const file = event.target.files[0];
-    if (!file) return;
-    try {
-      if (file.size>65536) throw new Error('文件过大，请选择游戏导出的 JSON 存档');
-      const next = Saves.decode(await file.text());
-      if (!dialog.open || !event.target.isConnected) return;
-      confirmChange('导入存档','将用存档中的'+kindName(next.kind)+'（'+next.state.steps+' 步）替换当前牌局和撤回记录。','确认导入',()=>replace(next));
-    } catch (e) {
-      closeDialog();
-      toast(e.message,3500);
-    }
-  };
+  $('reduce').onchange = event => { quiet = event.target.checked; };
 }
+
 $('undo').onclick = undo;
 $('restart').onclick = () => start('restart');
 $('new').onclick = () => start('new');
 $('help').onclick = help;
+$('speaker').onclick = () => setSound(!Sound.enabled);
 $('settings').onclick = settings;
 document.addEventListener('keydown',event=>{
   if (dialog.open) return;
@@ -192,12 +166,4 @@ document.addEventListener('keydown',event=>{
     if (!event.repeat) undo();
   } else if (event.key==='Escape') clear();
 });
-try {
-  game = Saves.load() || fresh();
-  save();
-} catch (e) {
-  game = fresh();
-  toast('未能恢复存档，已打开参考局。'+e.message,5000);
-}
 draw();
-outcome();
