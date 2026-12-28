@@ -1,0 +1,105 @@
+<!-- # 牌面是手工绘制的矢量磁贴。统一 48 单位画布，深色外轮廓，内部单独分色。 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="library" aria-hidden="true">
+<defs>
+  <g id="sheep" stroke="#533e32" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#edb090" d="M15 20C6 13-2 25 4 30Q9 34 15 26M33 20C42 13 50 25 44 30Q39 34 33 26"/>
+    <path fill="#ffe1ae" d="M10 21Q6 42 24 42Q42 42 38 21Z"/>
+    <path fill="#fffcf0" d="M10 24C2 23 3 13 10 13C9 7 16 5 20 8C23 2 33 5 33 10C43 9 47 20 39 23Q34 26 30 21Q24 28 18 21Q15 25 10 24Z"/>
+    <path d="M19 14C23 11 27 16 23 17" fill="none" stroke-width="1.8" stroke="#c4a787"/>
+    <path d="M16 29v1m16-1v1" stroke-width="3.5"/>
+    <path fill="none" stroke-width="1.9" d="M22 32h4l-2 1.8Zm2 2q-1 3-4 1m4-1q1 3 4 1"/>
+    <path stroke="#f49682" stroke-width="3.6" d="M14.5 34h2m15 0h2"/>
+  </g>
+  <symbol id="card-A" viewBox="0 0 48 48">
+    <g fill="#83c54e" stroke="#344e2b" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M11 40Q10 31 2 24Q11 22 17 28Q16 15 11 11Q20 11 24 23Q26 10 38 7Q31 16 31 28Q37 20 46 21Q37 29 37 39Q24 43 11 40Z"/>
+      <path fill="#b1dc54" d="M18 40Q18 34 14 30Q21 31 23 36Q23 26 28 21Q27 30 29 35Q32 31 36 31Q33 35 32 40" stroke-width="1.9"/>
+      <path stroke="#619737" d="m8 41 32-1"/>
+    </g>
+  </symbol>
+  <symbol id="card-B" viewBox="0 0 48 48"><use href="#sheep"/></symbol>
+  <symbol id="card-C" viewBox="0 0 48 48">
+    <g stroke="#70411b" stroke-width="2.6" stroke-linejoin="round">
+      <path fill="#ffdc55" d="M4 24L28 7Q39 9 44 20L4 32Z"/>
+      <path fill="#ffbf37" d="M4 24L44 20V26C36 25 36 33 44 33V37L4 41Z"/>
+      <path fill="#eb8e23" stroke="#b26316" stroke-width="1.7" d="M25 16a4 2.5 0 1 0 8-1 4 2.5 0 1 0-8 1M10 33a3 3 0 1 0 6 0 3 3 0 1 0-6 0M24 29a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/>
+      <path stroke="#fff1a2" stroke-linecap="round" stroke-width="2.2" d="m12 21 9-6"/>
+    </g>
+  </symbol>
+  <symbol id="card-D" viewBox="0 0 48 48">
+    <g stroke="#633833" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#f25b50" d="M23 12C0 10 3 32 19 43Q25 47 31 41C48 26 44 9 23 12Z"/>
+      <path fill="#cb3e40" stroke="none" d="M37 18Q41 26 30 40Q25 45 20 42Q36 32 37 18Z"/>
+      <path fill="#78b64e" stroke="#384c2d" d="M22 11L21 4Q24 1 26 4L26 10Q33 5 39 9L32 14L37 19Q29 21 25 17L20 22L18 16L9 17Q11 10 22 11Z"/>
+      <path stroke="#fff2a0" stroke-width="2.7" d="M14 23v1m12-1v1m7 3v1m-13 1v1m6 5v1"/>
+    </g>
+  </symbol>
+  <symbol id="card-E" viewBox="0 0 48 48">
+    <g stroke="#673b20" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#8ba442" d="M21 17Q24 10 20 5L27 4Q31 10 27 18"/>
+      <path fill="#f28b2f" d="M24 15C3 2-6 41 15 40Q24 45 33 40C53 42 48 3 24 15Z"/>
+      <path fill="#ffa52f" d="M18 40C8 36 12 12 24 15C37 12 39 38 30 41Q24 44 18 40Z" stroke-width="2"/>
+      <path d="M24 16Q18 25 23 40" stroke="#c56025" fill="none" stroke-width="1.9"/>
+      <path stroke="#ffdc71" fill="none" stroke-width="3" d="M9 25q1-5 4-6m14 1q2 2 2 5"/>
+    </g>
+  </symbol>
+  <symbol id="card-F" viewBox="0 0 48 48">
+    <g stroke="#354961" stroke-width="2.55" stroke-linejoin="round">
+      <path fill="#fffdf1" d="M14 10V4H33V10L40 18V40L30 44H7V18Z"/>
+      <path fill="#a9dbed" d="M30 18L34 11L40 18V40L30 44Z"/>
+      <path fill="#6bb0df" d="M14 4H33V10H14ZM7 18H30V24H7Z"/>
+      <path fill="#5da2d7" stroke-width="1.6" d="M18 27Q9 38 18 39Q27 38 18 27Z"/>
+      <path stroke="#52789a" stroke-width="1.7" d="M34 21 38 20"/>
+    </g>
+  </symbol>
+  <symbol id="card-G" viewBox="0 0 48 48">
+    <g stroke="#653817" stroke-width="2.4" stroke-linejoin="round">
+      <path fill="#ffc242" d="M9 28L4 9L11 8L14 14L14 5L21 4L23 11L27 7L32 9L35 4L42 7L38 22L39 25Z"/>
+      <path fill="#ffdf5c" d="M14 25L11 12L18 10L22 23L24 5L31 6L30 20L35 12L41 14L36 26"/>
+      <path fill="#f16044" d="M5 19Q24 29 43 19L38 42Q24 45 10 42Z"/>
+      <path d="M24 27L26 31L31 32L27 35L28 40L24 37L20 40L21 35L17 32L22 31Z" fill="#ffe583" stroke="none"/>
+    </g>
+  </symbol>
+  <symbol id="card-H" viewBox="0 0 48 48">
+    <g stroke="#35482d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#88cb58" d="M14 31L22 6Q26 1 28 7L26 18L36 4Q43 2 41 9L29 24L40 17Q46 17 43 23L20 36Z"/>
+      <path fill="#fffef0" d="M15 23Q20 24 24 30L16 42Q9 47 5 40Q2 36 7 31Z"/>
+      <path stroke="#66973c" stroke-width="2" d="M19 24L23 16M23 26L28 21"/>
+      <path stroke="#b6c991" d="M10 34L15 29"/>
+    </g>
+  </symbol>
+  <symbol id="card-I" viewBox="0 0 48 48">
+    <g stroke="#473253" stroke-width="2.3" fill="#9463c8" stroke-linejoin="round">
+      <circle cx="23" cy="38" r="6.8"/><circle cx="16" cy="29" r="7.1"/><circle cx="30" cy="29" r="7.3"/>
+      <circle cx="11" cy="19" r="7.1"/><circle cx="35" cy="19" r="7.1"/><circle cx="23" cy="19" r="7.8" fill="#ab80df"/>
+      <path stroke="#44552c" fill="#8fc75d" d="M23 11Q28 1 42 6Q38 16 23 11Z"/>
+      <path stroke="#5d4636" d="M23 12Q22 6 16 3" fill="none" stroke-linecap="round" stroke-width="3"/>
+      <path stroke="#e7c4f9" stroke-linecap="round" d="M9 16h1m10 1 1-1m-7 12h1m12 0h1m-8 9h1"/>
+    </g>
+  </symbol>
+  <symbol id="card-J" viewBox="0 0 48 48">
+    <g stroke="#283b5a" stroke-width="2.75" stroke-linejoin="round">
+      <path fill="#6893dc" d="M41 24Q45 43 24 44C-1 45 0 12 19 10Q36 8 41 24Z"/>
+      <path fill="#4368b2" stroke="none" d="M37 19Q37 39 11 36Q20 47 34 39Q44 32 37 19"/>
+      <path fill="#3d528e" d="M19 12L18 6L24 9L30 4L31 10L38 12L32 16L31 21L25 18L19 19L21 16L15 13Z"/>
+      <path d="M12 26q0-3 3-5" stroke="#c1e4fb" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </symbol>
+  <symbol id="card-X" viewBox="0 0 48 48">
+    <g stroke="#322f37" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7">
+      <path d="M28 13Q27 6 33 7L38 8" fill="none"/>
+      <path fill="#575764" d="M18 13L20 8L32 12L30 16C44 28 33 48 17 44C-1 40 1 17 18 13Z"/>
+      <path fill="#3e3e4a" stroke="none" d="M31 19Q36 40 10 38Q20 48 32 39Q40 29 31 19Z"/>
+      <path d="M12 26Q13 22 17 21" stroke="#ece9ed" stroke-width="3.8" fill="none"/>
+      <path d="M35 5L39 6L42 2L42 7L46 9L42 11L41 16L38 12L33 13L36 9Z" fill="#ffd96a" stroke="#da692b" stroke-width="1.7"/>
+    </g>
+  </symbol>
+  <symbol id="card-back" viewBox="0 0 80 48">
+    <g fill="#def3f6" opacity=".75">
+      <path d="M13 12Q14 17 18 17Q14 18 13 22Q12 18 8 17Q12 16 13 12M65 25Q66 30 70 30Q66 31 65 35Q64 31 60 30Q64 29 65 25"/>
+      <circle cx="18" cy="31" r="1.6"/><circle cx="61" cy="13" r="1.6"/>
+    </g>
+    <path fill="#fffcee" stroke="#5b839f" stroke-width="2" stroke-linejoin="round" d="M29 15C31 6 48 5 51 14C54 24 44 24 44 29C44 33 36 33 36 29C36 22 45 21 43 16Q40 12 36 17C33 21 28 19 29 15ZM36 37a4.2 4 0 1 0 8.4 0 4.2 4 0 1 0-8.4 0"/>
+  </symbol>
+</defs>
+</svg>

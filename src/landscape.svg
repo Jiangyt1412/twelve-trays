@@ -1,0 +1,70 @@
+<!-- # 远山、栅栏、花丛均为装饰，与棋盘不发生交互。 -->
+<svg class="sky" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="day" x2="0" y2="1">
+      <stop stop-color="#d8eef1"/><stop offset=".45" stop-color="#fffcef"/><stop offset="1" stop-color="#fff5ce"/>
+    </linearGradient>
+    <linearGradient id="meadow" x2="0" y2="1">
+      <stop stop-color="#d3e3a9"/><stop offset="1" stop-color="#a8c983"/>
+    </linearGradient>
+    <path id="cloud" d="M0 79Q-2 55 35 55C30 27 79 3 100 36C127 -17 208 -7 214 40Q253 20 263 60Q315 63 308 86Q231 105 12 90Z"/>
+    <g id="fence" stroke="#d7c397" stroke-width="3" fill="#fff5d6">
+      <rect x="-65" y="35" width="340" height="23" rx="3"/>
+      <rect x="-65" y="93" width="340" height="23" rx="3"/>
+      <path d="M8 166V17L26 0L44 17V166M86 166V17L104 0L122 17V166M164 166V17L182 0L200 17V166"/>
+      <path d="M26 41V43M104 41v2M182 41v2" stroke-linecap="round" stroke-width="7"/>
+    </g>
+    <g id="bush">
+      <path fill="#9fbe76" d="M-5 120V21Q33 6 45 45C63 26 107 34 109 73Q143 55 153 95Q193 78 201 120Z"/>
+      <path fill="#c9de8b" d="M0 20Q37 5 45 45Q55 30 81 36Q114 44 109 73Q95 34 39 61Q15 30 0 45Z"/>
+      <path fill="none" stroke="#7aa566" stroke-width="7" stroke-linecap="round" d="M20 75 9 66M24 76 28 63M67 89 57 83M71 90 74 77M124 95 120 88"/>
+    </g>
+    <g id="leafy">
+      <path d="M-15 120Q-25 4 8 5Q31 6 35 68Q47 -9 77 1Q98 11 65 83Q122 28 130 54Q139 73 79 102Q156 70 183 112L190 133H-13Z" fill="#72a66a"/>
+      <path fill="#99c174" d="M-10 110Q-14 49 12 54Q27 57 28 92Q58 48 71 63Q81 75 52 106Q98 89 112 120Z"/>
+      <path d="M45 56Q53 34 64 20M10 27Q19 43 20 56M83 83L111 62" fill="none" stroke="#a0c481" stroke-linecap="round" stroke-width="5"/>
+    </g>
+    <g id="daisy" stroke="#d7bd77" stroke-width="1.6">
+      <path fill="#fffdf2" d="M0-13C-9-39-29-26-17-8C-42-10-37 14-15 10C-27 31-4 35 1 16C11 39 31 24 17 9C43 11 37-12 16-8C30-29 8-34 0-13Z"/>
+      <ellipse fill="#ffd769" rx="11" ry="10" stroke="#edb541" stroke-width="3"/>
+    </g>
+    <path id="lark" d="M-12 1q8-6 12 3q3-10 13-8" fill="none" stroke="#92b4b3" stroke-width="3.5" stroke-linecap="round"/>
+    <path id="grass" d="M0 0l-6-8M6-1l3-11M13 0l8-5" stroke="#95b46c" stroke-width="4.5" stroke-linecap="round"/>
+  </defs>
+  <path fill="url(#day)" d="M0 0h1600v1000H0z"/>
+  <g fill="#fffef7">
+    <use href="#cloud" transform="translate(-110 75) scale(1.15)"/>
+    <use href="#cloud" transform="translate(1430 150) scale(.96)"/>
+    <use href="#cloud" transform="translate(1240 -25) scale(.67)"/>
+    <use href="#cloud" transform="translate(400 30) scale(.57)"/>
+    <use href="#cloud" transform="translate(-35 352) scale(.62)"/>
+  </g>
+  <use href="#lark" transform="translate(56 263) scale(.85)"/>
+  <use href="#lark" transform="translate(94 236) scale(.63)"/>
+  <use href="#lark" transform="translate(1530 314) scale(.8)"/>
+  <path fill="#c4dbc0" d="M0 465Q186 452 430 677L1150 662Q1400 404 1600 427V930H0Z"/>
+  <path fill="#dce7b1" d="M0 572Q183 506 514 686H1100Q1360 586 1600 510V966H0Z"/>
+  <path fill="#bad396" d="M0 655Q270 443 680 670Q1280 458 1600 644V990H0Z"/>
+  <path fill="url(#meadow)" d="M0 643Q558 811 933 650Q1304 502 1600 671V1000H0Z"/>
+  <g opacity=".85">
+    <use href="#fence" transform="translate(0 655) rotate(8)"/>
+    <use href="#fence" transform="translate(1605 643) scale(-1 1) rotate(6)"/>
+  </g>
+  <use href="#bush" transform="translate(0 709)"/>
+  <use href="#bush" transform="translate(1600 695) scale(-1 1)"/>
+  <path fill="#bcd584" d="M0 810Q238 770 451 883Q1080 974 1600 796L1600 1000H0Z"/>
+  <path fill="#a4c578" d="M0 865Q323 1000 726 955Q978 884 1245 953Q1362 967 1600 842V1000H0Z"/>
+  <use href="#leafy" transform="translate(0 851) rotate(7) scale(1.45)"/>
+  <use href="#leafy" transform="translate(1605 851) scale(-1.45 1.45)"/>
+  <use href="#leafy" transform="translate(179 998) rotate(-13) scale(.63)"/>
+  <use href="#leafy" transform="translate(1398 991) scale(-.67 .6) rotate(-9)"/>
+  <use href="#daisy" transform="translate(52 887) rotate(15) scale(1.09)"/>
+  <use href="#daisy" transform="translate(125 958) rotate(-25) scale(.76)"/>
+  <use href="#daisy" transform="translate(1552 877) rotate(-20) scale(.8)"/>
+  <use href="#daisy" transform="translate(1485 953) rotate(20) scale(1.18)"/>
+  <use href="#daisy" transform="translate(27 785) scale(.44)"/>
+  <use href="#daisy" transform="translate(1544 763) scale(.46)"/>
+  <use href="#grass" x="352" y="987"/><use href="#grass" x="1014" y="975"/>
+  <use href="#grass" x="1189" y="988"/><use href="#grass" x="566" y="972"/>
+  <g fill="#ffe692"><circle cx="162" cy="987" r="6"/><circle cx="322" cy="973" r="6"/><circle cx="1246" cy="985" r="4"/><circle cx="1525" cy="975" r="8"/><circle cx="1432" cy="987" r="5"/></g>
+</svg>

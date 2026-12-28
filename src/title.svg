@@ -1,0 +1,14 @@
+<!-- # 圆头笔画手写标题，避免依赖本机中文字体。 -->
+<svg viewBox="0 0 348 62" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="sign">
+      <path d="M8 28L52 26M31 8V53M67 16L101 15M62 45L106 44"/>
+      <path d="M118 11L145 10M130 12Q127 26 118 32M127 22L142 21Q140 41 119 52M124 32L134 39M151 16L151 38M162 9V49Q162 55 153 51"/>
+      <path d="M178 17L178 41L191 36M191 8V53M207 8L198 28M204 19L223 18M217 20Q213 42 198 52M203 28Q207 43 223 51"/>
+      <path d="M246 8L234 24L246 23M251 17L234 38L249 35M234 50L250 45M258 52L258 19L281 18L281 50L275 49M269 8Q271 29 261 39M269 30L276 39"/>
+      <path d="M301 9L292 23M298 15H307M296 25H305M292 35H307M300 26V50L307 46M313 17L340 16M325 8V52M334 7L336 9M314 52L314 26L337 25V51L334 50M315 34L336 33M315 43L336 42"/>
+    </g>
+  </defs>
+  <use href="#sign" stroke="#fffef2" stroke-width="12.5"/>
+  <use href="#sign" stroke="#3e6046" stroke-width="6.8"/>
+</svg>

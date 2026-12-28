@@ -1,0 +1,1086 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#dfefef">
+<title>十二列收纳铺</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2076%2072%22%20fill%3D%22none%22%20stroke%3D%22%2362422c%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%3E%0A%20%20%3Cpath%20d%3D%22M10%2031H66V62Q66%2067%2061%2067H15Q10%2067%2010%2062Z%22%20fill%3D%22%23f5c376%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M17%2041H36V66H17Z%22%20fill%3D%22%2383bfac%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M44%2041H60V56H44Z%22%20fill%3D%22%23fff4be%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M52%2041V56M44%2048H60M30%2054V55%22%20stroke-width%3D%222.5%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M5%2028L14%2012Q15%2010%2018%2010H58Q61%2010%2062%2012L71%2028V31C71%2039%2058%2040%2058%2031C58%2039%2045%2040%2045%2031C45%2040%2031%2040%2031%2031C31%2039%2018%2040%2018%2031C18%2039%205%2040%205%2031Z%22%20fill%3D%22%23f07f5e%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M19%2028%2026%2012H32L30%2030Q30%2038%2024%2037Q19%2036%2019%2030M46%2029%2044%2012H50L57%2028Q58%2037%2052%2037Q46%2037%2046%2029%22%20stroke%3D%22none%22%20fill%3D%22%23fff7d9%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M5%2028H71%22%20stroke-width%3D%222%22%20opacity%3D%22.55%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M38%2015Q20%2017%2025%204Q35%203%2038%2015Q42%200%2055%203Q50%2016%2038%2015Z%22%20fill%3D%22%2390bf61%22%2F%3E%0A%20%20%3Cpath%20d%3D%22M7%2067H69%22%20stroke-width%3D%224%22%2F%3E%0A%3C%2Fsvg%3E">
+<style>/* # 棋盘优先使用可见高度，超宽屏保留两侧插画空间。 */
+*{box-sizing:border-box}
+:root{
+  --u:min(1vh,.64vw);
+  --ink:#534330;
+  --cream:#fff9e9;
+  --green:#467754;
+  --frame:#a36a3f;
+  --light:#ffebac;
+  --d:calc(var(--u)*.23);
+  --r:calc(var(--u)*1.1);
+  --font:calc(var(--u)*1.87);
+  color:var(--ink);
+  font:600 var(--font)/1.35 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#fbf7e7;
+}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.sky,.library{position:fixed;inset:0;z-index:-2;pointer-events:none}
+.sky{width:100%;height:100%}
+main{width:min(89vw,151vh);height:min(94vh,62vw);height:min(94dvh,62vw);display:grid;grid-template-rows:8.4% 1fr;gap:calc(2.2 * var(--u));padding-bottom:calc(.9 * var(--u))}
+h1,h2,p{margin:0}
+header,nav,h1,.stats,.stats span,button,.btn,.actions,.row{display:flex;align-items:center}
+header{justify-content:space-between;gap:1.25%}
+h1{width:24.7%;flex-shrink:1;gap:1%;filter:drop-shadow(0 calc(.27 * var(--u)) 0 #7645212b)}
+h1 span{width:21%;display:flex;transform:rotate(-5deg)}
+h1>svg{width:78%}
+h1 span svg{width:100%}
+button,.btn,input{font:inherit;color:inherit}
+button,.btn{appearance:none;background:none;position:relative;padding:0;border:0;cursor:pointer;outline-offset:3px;justify-content:center;white-space:nowrap;touch-action:manipulation}
+button:focus-visible,.btn:focus-visible{outline:3px solid #29597b;z-index:3}
+button:disabled{cursor:default}
+nav{gap:calc(var(--u)*1.05)}
+nav button,.btn,.stats{
+  gap:.36em;min-height:calc(5.5 * var(--u));border-radius:calc(var(--r)*1.6);padding:.15em .87em;
+  border:var(--d) solid #a07143;background:linear-gradient(#fffef3,#fff2d2);
+  box-shadow:inset 0 2px #fffdf5,inset 0 -2px #f4daab,0 calc(.35 * var(--u)) #bb8956,0 calc(.56 * var(--u)) calc(.45 * var(--u)) #74542927;
+  font-weight:750;
+}
+nav button:not(:disabled):hover,.btn:hover{filter:brightness(1.045);transform:translateY(-1px)}
+nav button:not(:disabled):active,.btn:active{transform:translateY(2px);box-shadow:inset 0 2px #0001}
+button.green{background:linear-gradient(#7eb477,#639c63);color:white;border-color:#426d47;text-shadow:0 1px #2e623c;box-shadow:inset 0 2px #b5dca3,inset 0 -2px #579057,0 calc(.35 * var(--u)) #416b43,0 calc(.56 * var(--u)) calc(.45 * var(--u)) #74542927}
+.square{width:calc(5.5 * var(--u));padding:0;border-radius:50%}
+.icon{width:1.24em;height:1.24em;display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.35;flex:none}
+.square .icon{width:1.43em;height:1.43em}
+#left{font-size:.88em;background:#e8cc95;color:#6a4b30;border-radius:100%;line-height:1.52em;width:1.52em;text-align:center;font-weight:800}
+#undo:disabled{color:#9c9076;border-color:#baa782;background:#f8f3df;box-shadow:inset 0 2px #fffdf5,0 calc(.35 * var(--u)) #cbb599}
+#undo:disabled #left{color:inherit;background:#e9dfc3}
+.stats{background:#fffdf1eb;border-color:#c2b490;border-radius:4em;box-shadow:inset 0 2px #fff,0 calc(.28 * var(--u)) #d5c5a14d;gap:.87em;padding:.2em 1.1em}
+.stats span{white-space:nowrap;gap:.38em;font-size:.96em}
+.stats span+span{border-left:1.5px solid #dfcfac;padding-left:.87em}
+.stats .icon{width:1.39em;height:1.39em}
+.stats b{color:#4c734a;font:850 1.48em/1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif}
+.stats small{font-size:.99em;margin-left:-.27em;align-self:end;color:#837760;letter-spacing:1px}
+.playfield{display:grid;grid-template-columns:minmax(0,1fr) 9.8%;gap:1.75%;min-height:0}
+.wood{
+  position:relative;border:calc(var(--u)*.34) solid var(--frame);border-radius:calc(var(--r)*2.25);
+  background-color:#edc187;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='95' fill='none' stroke='%23b57c45' stroke-linecap='round' opacity='.23'%3E%3Cpath stroke-width='2' d='M7 10q40 4 73-1m20 59q45-4 82 0M60 39q20 4 36 2M3 89l31-1m104-58q30-3 48 0M39 61q11-1 15 0'/%3E%3Cpath d='M25 16q24 2 31 0m-42 43q15-5 30-3t26 3M128 16l26 1m-39 58h28m-29-29h32m35 33h16'/%3E%3C/svg%3E"),linear-gradient(#f8d398,#e8b577);
+  box-shadow:inset 0 calc(var(--u)*.42) #ffebad,inset 0 calc(var(--u)*-.45) #d99755,0 calc(.55 * var(--u)) #bf8048,0 calc(.86 * var(--u)) #925c35,0 calc(1.43 * var(--u)) calc(var(--u)*1.25) #66472140;
+}
+.board{padding:calc(var(--u)*.57) calc(var(--u)*2) calc(var(--u)*2.3)}
+.stud{--edge:calc(var(--u)*.54);position:absolute;background:#d79b57;border:1.5px solid #9f6b39;border-radius:50%;box-shadow:0 1px #ffdf9b,inset 0 1.2px #ffcf7c;width:calc(1.27 * var(--u));aspect-ratio:1}
+.stud:after{position:absolute;content:'';width:80%;height:19%;background:#995e2c;left:10%;top:42%;transform:rotate(45deg);border-radius:2px}
+.stud:nth-child(1),.stud:nth-child(2){top:calc(var(--u)*1.3)}
+.stud:nth-child(3),.stud:nth-child(4){bottom:calc(var(--u)*.7)}
+.stud:nth-child(odd){left:var(--edge)}
+.stud:nth-child(even){right:var(--edge);transform:rotate(-75deg)}
+#columns{height:100%;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:calc(var(--u)*.69)}
+.col{display:grid;grid-template-rows:calc(var(--u)*3.92) 1fr;grid-template-columns:100%;min-height:0;align-items:stretch}
+.number{display:flex;justify-content:center;align-items:center;color:#744621;text-shadow:0 1.5px #ffe7b4;font:800 calc(2.32*var(--u))/1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;gap:.2em;padding-bottom:.15em}
+.number .icon{background:var(--green);border-radius:99px;color:#fff;width:1em;height:1em;padding:.14em;stroke-width:4}
+.track,#slots{display:grid;position:relative;grid-template-rows:repeat(12,minmax(0,1fr));justify-items:stretch}
+.track{background:#d5a66a;box-shadow:inset 0 calc(.2 * var(--u)) calc(.5 * var(--u)) #8c4d276b,0 .2vh #ffe6ae;border:var(--d) solid #b07943;border-radius:calc(var(--r)*1.1);padding:calc(.25 * var(--u));gap:calc(.25 * var(--u))}
+.cell,.flying{position:relative;border-radius:var(--r);display:flex;justify-content:center;align-items:center;min-height:0;min-width:0}
+.cell.empty{background:#e6bc83;box-shadow:inset 0 calc(.24 * var(--u)) calc(.28 * var(--u)) #b779434a}
+.tile,.flying{
+  background:linear-gradient(#fffdf1,#fff1cf);
+  border:calc(var(--u)*.18) solid #a97849;
+  box-shadow:inset 0 calc(.2 * var(--u)) #fff,inset 0 calc(-.32 * var(--u)) #efd096,0 calc(.18 * var(--u)) #915b34;
+}
+.cell svg,.flying svg{position:absolute;width:96%;height:96%;top:.2%;overflow:visible}
+.back{
+  border-color:#6389a0;background:linear-gradient(#bddce8,#9fc5db);
+  box-shadow:inset 0 calc(.25 * var(--u)) #e4f4f6,inset 0 calc(-.35 * var(--u)) #83adc7,0 calc(.17 * var(--u)) #516e85;
+}
+.back svg{height:95%}
+.place:not(.selected,.target):hover .number{color:#406641}
+.place:not(.selected,.target):hover .front,.place:not(.selected,.target):hover .slotWell{filter:brightness(1.04);outline:calc(var(--u)*.26) solid #f9cf68;outline-offset:-2px}
+aside.wood{margin-top:calc(8 * var(--u));padding:calc(var(--u)*1.18);display:grid;grid-template-rows:calc(5.5 * var(--u)) 1fr;gap:calc(1.55 * var(--u));min-height:0}
+.mascot{width:93%;height:calc(10.7 * var(--u));position:absolute;left:3.5%;bottom:calc(100% - var(--u)*2.5)}
+aside h2{border-radius:var(--r);box-shadow:inset 0 .2vh #9ec68b,0 .23vh #ffe3ae;border:var(--d) solid #52784a;background:#739e65;color:#fffeea;font-size:1.19em;letter-spacing:.06em;display:grid;place-items:center;text-shadow:0 .15vh #3d6938;position:relative}
+#slots{grid-template-rows:repeat(6,minmax(0,1fr));gap:calc(1.29 * var(--u));padding-bottom:calc(.5 * var(--u))}
+.slot{display:grid;grid-template:100% / 100%}
+.slotWell{border-radius:calc(1.4 * var(--r));background:#fae4b7;border:var(--d) solid #b78350;box-shadow:inset 0 calc(.4*var(--u)) calc(.5 * var(--u)) #a7703947,0 .22vh #ffdfa3;width:100%;height:100%;position:relative;display:grid;place-items:center}
+.slotWell:before{content:'';position:absolute;inset:7%;border:calc(.24 * var(--u)) dashed #d7ac70;border-radius:var(--r)}
+.slotWell .icon{color:#cf9d60;stroke-width:3;width:32%;height:37%;filter:drop-shadow(0 1.4px #fff2ce)}
+.slot .tile{height:100%}
+.slot .tile svg{width:85%;height:84%;top:7%}
+.selected .track{border-color:#ca8120;box-shadow:0 0 0 calc(.28*var(--u)) #ffe068}
+.selected .number{color:#7b440c}
+.picked{background:#fff3a0;outline:calc(.32*var(--u)) solid #eea222;outline-offset:calc(-.27*var(--u));box-shadow:inset 0 -.32vh #ffce4b,0 0 0 .15vh #fff5b7;z-index:1}
+.target .track,.target .slotWell{border-color:#3e8850;box-shadow:0 0 0 calc(.24*var(--u)) #e8ffb6,inset 0 0 0 .4vh #64a96b}
+.target .landing,.target .slotWell{background:#d3eca6;box-shadow:inset 0 0 0 var(--d) #80ac68}
+.target .slotWell:before{border-color:#91b26b}
+.target .slotWell .icon{visibility:hidden}
+.target:hover .landing,.target:hover .slotWell{background:#bce587}
+.preview{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:white;background:#427d4d;font-size:.98em;line-height:1.7em;border-radius:2em;padding:0 .61em;z-index:2;box-shadow:0 .16vh #2a5b32;white-space:nowrap}
+.flying{position:fixed;z-index:10;pointer-events:none}
+.flying strong{position:absolute;right:-.3em;top:-.35em;border-radius:1em;color:white;background:#4c7750;padding:0 .45em;box-shadow:0 0 0 2px var(--cream)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#toast{position:fixed;bottom:6vh;left:50%;transform:translateX(-50%);padding:.72em 1.5em;border-radius:3em;background:#433628f2;color:white;z-index:15;font-size:max(15px,1rem);box-shadow:0 3px 20px #50360938;pointer-events:none;text-align:center}
+/* # 帮助、存档和结局使用原生模态框，键盘焦点保留在框内。 */
+dialog{border:3px solid #a87544;border-radius:26px;background:#fffaeb;color:var(--ink);padding:1.65em 1.7em 1.95em;box-shadow:inset 0 0 0 5px #ffe8bb,0 5px 0 #b87b47,0 18px 52px #3726153d;max-height:91vh;width:min(94vw,490px);font:550 clamp(15px,1.85vh,20px)/1.68 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;user-select:text}
+dialog::backdrop{background:#25372d66;backdrop-filter:blur(3px)}
+dialog h2{font-size:1.45em;color:#406847;margin:0 1.2em .8em 0;font-weight:800}
+dialog p{margin:.72em 0}
+dialog p:last-child{margin-bottom:0}
+dialog strong{color:#47784e}
+.close{position:absolute;right:1.2em;top:1.3em;width:2.3em;height:2.3em;background:#f3e6c8;border-radius:50%}
+.close:hover{background:#ecd6ac}
+.actions{gap:.75em;margin-top:1.5em;flex-wrap:wrap}
+.actions button{flex:auto}
+.btn{font-weight:650;padding:.52em .84em;border-radius:13px;min-height:2.9em}
+.row{justify-content:space-between;gap:1em}
+.row+.row{margin-top:1em}
+label.row{cursor:pointer}
+input[type=checkbox]{width:1.42em;height:1.42em;accent-color:#548055;cursor:pointer}
+.note{font-size:.9em;font-weight:500;color:#796447}
+.helpLine{display:grid;grid-template-columns:2em 1fr;gap:.8em;margin:.86em 0;align-items:start}
+.helpLine svg{width:2.1em;height:2.1em}
+.medal{height:5.4em;width:100%;display:block;margin-bottom:.5em}
+@media(max-aspect-ratio: 7/5){
+  main{width:96vw;height:min(96dvh,82vw)}
+  :root{--u:.68vw}
+  .mascot{height:8vw;bottom:calc(100% - 2.4vw)}
+}
+@media(max-width:750px){
+  main{height:min(96dvh,110vw);grid-template-rows:13% 1fr}
+  :root{--u:.73vw}
+  header{display:grid;grid-template-columns:45% 52%}
+  h1{width:70%}
+  nav{grid-column:1/-1;justify-content:space-between}
+  header{font-size:1.37em}
+  .stats{justify-self:end}
+  nav button{min-height:2.5em}
+  .square{width:2.5em}
+  aside h2{font-size:1.22em}
+  .track{padding:0}
+  .preview{font-size:1.2em;padding:0 .3em}
+  .number{font-size:2.1em}
+  #toast{width:max-content;max-width:90vw}
+}
+.playfield{grid-template-rows:minmax(0,1fr)}
+aside.wood{grid-template-columns:minmax(0,1fr);grid-template-rows:calc(5.5 * var(--u)) minmax(0,1fr)}
+#slots,.slot,.slotWell{min-width:0;min-height:0}
+#slots{grid-template-columns:minmax(0,1fr)}
+.slotWell .icon{position:absolute}</style>
+</head>
+<body>
+<!-- # 远山、栅栏、花丛均为装饰，与棋盘不发生交互。 -->
+<svg class="sky" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="day" x2="0" y2="1">
+      <stop stop-color="#d8eef1"/><stop offset=".45" stop-color="#fffcef"/><stop offset="1" stop-color="#fff5ce"/>
+    </linearGradient>
+    <linearGradient id="meadow" x2="0" y2="1">
+      <stop stop-color="#d3e3a9"/><stop offset="1" stop-color="#a8c983"/>
+    </linearGradient>
+    <path id="cloud" d="M0 79Q-2 55 35 55C30 27 79 3 100 36C127 -17 208 -7 214 40Q253 20 263 60Q315 63 308 86Q231 105 12 90Z"/>
+    <g id="fence" stroke="#d7c397" stroke-width="3" fill="#fff5d6">
+      <rect x="-65" y="35" width="340" height="23" rx="3"/>
+      <rect x="-65" y="93" width="340" height="23" rx="3"/>
+      <path d="M8 166V17L26 0L44 17V166M86 166V17L104 0L122 17V166M164 166V17L182 0L200 17V166"/>
+      <path d="M26 41V43M104 41v2M182 41v2" stroke-linecap="round" stroke-width="7"/>
+    </g>
+    <g id="bush">
+      <path fill="#9fbe76" d="M-5 120V21Q33 6 45 45C63 26 107 34 109 73Q143 55 153 95Q193 78 201 120Z"/>
+      <path fill="#c9de8b" d="M0 20Q37 5 45 45Q55 30 81 36Q114 44 109 73Q95 34 39 61Q15 30 0 45Z"/>
+      <path fill="none" stroke="#7aa566" stroke-width="7" stroke-linecap="round" d="M20 75 9 66M24 76 28 63M67 89 57 83M71 90 74 77M124 95 120 88"/>
+    </g>
+    <g id="leafy">
+      <path d="M-15 120Q-25 4 8 5Q31 6 35 68Q47 -9 77 1Q98 11 65 83Q122 28 130 54Q139 73 79 102Q156 70 183 112L190 133H-13Z" fill="#72a66a"/>
+      <path fill="#99c174" d="M-10 110Q-14 49 12 54Q27 57 28 92Q58 48 71 63Q81 75 52 106Q98 89 112 120Z"/>
+      <path d="M45 56Q53 34 64 20M10 27Q19 43 20 56M83 83L111 62" fill="none" stroke="#a0c481" stroke-linecap="round" stroke-width="5"/>
+    </g>
+    <g id="daisy" stroke="#d7bd77" stroke-width="1.6">
+      <path fill="#fffdf2" d="M0-13C-9-39-29-26-17-8C-42-10-37 14-15 10C-27 31-4 35 1 16C11 39 31 24 17 9C43 11 37-12 16-8C30-29 8-34 0-13Z"/>
+      <ellipse fill="#ffd769" rx="11" ry="10" stroke="#edb541" stroke-width="3"/>
+    </g>
+    <path id="lark" d="M-12 1q8-6 12 3q3-10 13-8" fill="none" stroke="#92b4b3" stroke-width="3.5" stroke-linecap="round"/>
+    <path id="grass" d="M0 0l-6-8M6-1l3-11M13 0l8-5" stroke="#95b46c" stroke-width="4.5" stroke-linecap="round"/>
+  </defs>
+  <path fill="url(#day)" d="M0 0h1600v1000H0z"/>
+  <g fill="#fffef7">
+    <use href="#cloud" transform="translate(-110 75) scale(1.15)"/>
+    <use href="#cloud" transform="translate(1430 150) scale(.96)"/>
+    <use href="#cloud" transform="translate(1240 -25) scale(.67)"/>
+    <use href="#cloud" transform="translate(400 30) scale(.57)"/>
+    <use href="#cloud" transform="translate(-35 352) scale(.62)"/>
+  </g>
+  <use href="#lark" transform="translate(56 263) scale(.85)"/>
+  <use href="#lark" transform="translate(94 236) scale(.63)"/>
+  <use href="#lark" transform="translate(1530 314) scale(.8)"/>
+  <path fill="#c4dbc0" d="M0 465Q186 452 430 677L1150 662Q1400 404 1600 427V930H0Z"/>
+  <path fill="#dce7b1" d="M0 572Q183 506 514 686H1100Q1360 586 1600 510V966H0Z"/>
+  <path fill="#bad396" d="M0 655Q270 443 680 670Q1280 458 1600 644V990H0Z"/>
+  <path fill="url(#meadow)" d="M0 643Q558 811 933 650Q1304 502 1600 671V1000H0Z"/>
+  <g opacity=".85">
+    <use href="#fence" transform="translate(0 655) rotate(8)"/>
+    <use href="#fence" transform="translate(1605 643) scale(-1 1) rotate(6)"/>
+  </g>
+  <use href="#bush" transform="translate(0 709)"/>
+  <use href="#bush" transform="translate(1600 695) scale(-1 1)"/>
+  <path fill="#bcd584" d="M0 810Q238 770 451 883Q1080 974 1600 796L1600 1000H0Z"/>
+  <path fill="#a4c578" d="M0 865Q323 1000 726 955Q978 884 1245 953Q1362 967 1600 842V1000H0Z"/>
+  <use href="#leafy" transform="translate(0 851) rotate(7) scale(1.45)"/>
+  <use href="#leafy" transform="translate(1605 851) scale(-1.45 1.45)"/>
+  <use href="#leafy" transform="translate(179 998) rotate(-13) scale(.63)"/>
+  <use href="#leafy" transform="translate(1398 991) scale(-.67 .6) rotate(-9)"/>
+  <use href="#daisy" transform="translate(52 887) rotate(15) scale(1.09)"/>
+  <use href="#daisy" transform="translate(125 958) rotate(-25) scale(.76)"/>
+  <use href="#daisy" transform="translate(1552 877) rotate(-20) scale(.8)"/>
+  <use href="#daisy" transform="translate(1485 953) rotate(20) scale(1.18)"/>
+  <use href="#daisy" transform="translate(27 785) scale(.44)"/>
+  <use href="#daisy" transform="translate(1544 763) scale(.46)"/>
+  <use href="#grass" x="352" y="987"/><use href="#grass" x="1014" y="975"/>
+  <use href="#grass" x="1189" y="988"/><use href="#grass" x="566" y="972"/>
+  <g fill="#ffe692"><circle cx="162" cy="987" r="6"/><circle cx="322" cy="973" r="6"/><circle cx="1246" cy="985" r="4"/><circle cx="1525" cy="975" r="8"/><circle cx="1432" cy="987" r="5"/></g>
+</svg>
+<!-- # 牌面是手工绘制的矢量磁贴。统一 48 单位画布，深色外轮廓，内部单独分色。 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="library" aria-hidden="true">
+<defs>
+  <g id="sheep" stroke="#533e32" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#edb090" d="M15 20C6 13-2 25 4 30Q9 34 15 26M33 20C42 13 50 25 44 30Q39 34 33 26"/>
+    <path fill="#ffe1ae" d="M10 21Q6 42 24 42Q42 42 38 21Z"/>
+    <path fill="#fffcf0" d="M10 24C2 23 3 13 10 13C9 7 16 5 20 8C23 2 33 5 33 10C43 9 47 20 39 23Q34 26 30 21Q24 28 18 21Q15 25 10 24Z"/>
+    <path d="M19 14C23 11 27 16 23 17" fill="none" stroke-width="1.8" stroke="#c4a787"/>
+    <path d="M16 29v1m16-1v1" stroke-width="3.5"/>
+    <path fill="none" stroke-width="1.9" d="M22 32h4l-2 1.8Zm2 2q-1 3-4 1m4-1q1 3 4 1"/>
+    <path stroke="#f49682" stroke-width="3.6" d="M14.5 34h2m15 0h2"/>
+  </g>
+  <symbol id="card-A" viewBox="0 0 48 48">
+    <g fill="#83c54e" stroke="#344e2b" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M11 40Q10 31 2 24Q11 22 17 28Q16 15 11 11Q20 11 24 23Q26 10 38 7Q31 16 31 28Q37 20 46 21Q37 29 37 39Q24 43 11 40Z"/>
+      <path fill="#b1dc54" d="M18 40Q18 34 14 30Q21 31 23 36Q23 26 28 21Q27 30 29 35Q32 31 36 31Q33 35 32 40" stroke-width="1.9"/>
+      <path stroke="#619737" d="m8 41 32-1"/>
+    </g>
+  </symbol>
+  <symbol id="card-B" viewBox="0 0 48 48"><use href="#sheep"/></symbol>
+  <symbol id="card-C" viewBox="0 0 48 48">
+    <g stroke="#70411b" stroke-width="2.6" stroke-linejoin="round">
+      <path fill="#ffdc55" d="M4 24L28 7Q39 9 44 20L4 32Z"/>
+      <path fill="#ffbf37" d="M4 24L44 20V26C36 25 36 33 44 33V37L4 41Z"/>
+      <path fill="#eb8e23" stroke="#b26316" stroke-width="1.7" d="M25 16a4 2.5 0 1 0 8-1 4 2.5 0 1 0-8 1M10 33a3 3 0 1 0 6 0 3 3 0 1 0-6 0M24 29a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/>
+      <path stroke="#fff1a2" stroke-linecap="round" stroke-width="2.2" d="m12 21 9-6"/>
+    </g>
+  </symbol>
+  <symbol id="card-D" viewBox="0 0 48 48">
+    <g stroke="#633833" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#f25b50" d="M23 12C0 10 3 32 19 43Q25 47 31 41C48 26 44 9 23 12Z"/>
+      <path fill="#cb3e40" stroke="none" d="M37 18Q41 26 30 40Q25 45 20 42Q36 32 37 18Z"/>
+      <path fill="#78b64e" stroke="#384c2d" d="M22 11L21 4Q24 1 26 4L26 10Q33 5 39 9L32 14L37 19Q29 21 25 17L20 22L18 16L9 17Q11 10 22 11Z"/>
+      <path stroke="#fff2a0" stroke-width="2.7" d="M14 23v1m12-1v1m7 3v1m-13 1v1m6 5v1"/>
+    </g>
+  </symbol>
+  <symbol id="card-E" viewBox="0 0 48 48">
+    <g stroke="#673b20" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path fill="#8ba442" d="M21 17Q24 10 20 5L27 4Q31 10 27 18"/>
+      <path fill="#f28b2f" d="M24 15C3 2-6 41 15 40Q24 45 33 40C53 42 48 3 24 15Z"/>
+      <path fill="#ffa52f" d="M18 40C8 36 12 12 24 15C37 12 39 38 30 41Q24 44 18 40Z" stroke-width="2"/>
+      <path d="M24 16Q18 25 23 40" stroke="#c56025" fill="none" stroke-width="1.9"/>
+      <path stroke="#ffdc71" fill="none" stroke-width="3" d="M9 25q1-5 4-6m14 1q2 2 2 5"/>
+    </g>
+  </symbol>
+  <symbol id="card-F" viewBox="0 0 48 48">
+    <g stroke="#354961" stroke-width="2.55" stroke-linejoin="round">
+      <path fill="#fffdf1" d="M14 10V4H33V10L40 18V40L30 44H7V18Z"/>
+      <path fill="#a9dbed" d="M30 18L34 11L40 18V40L30 44Z"/>
+      <path fill="#6bb0df" d="M14 4H33V10H14ZM7 18H30V24H7Z"/>
+      <path fill="#5da2d7" stroke-width="1.6" d="M18 27Q9 38 18 39Q27 38 18 27Z"/>
+      <path stroke="#52789a" stroke-width="1.7" d="M34 21 38 20"/>
+    </g>
+  </symbol>
+  <symbol id="card-G" viewBox="0 0 48 48">
+    <g stroke="#653817" stroke-width="2.4" stroke-linejoin="round">
+      <path fill="#ffc242" d="M9 28L4 9L11 8L14 14L14 5L21 4L23 11L27 7L32 9L35 4L42 7L38 22L39 25Z"/>
+      <path fill="#ffdf5c" d="M14 25L11 12L18 10L22 23L24 5L31 6L30 20L35 12L41 14L36 26"/>
+      <path fill="#f16044" d="M5 19Q24 29 43 19L38 42Q24 45 10 42Z"/>
+      <path d="M24 27L26 31L31 32L27 35L28 40L24 37L20 40L21 35L17 32L22 31Z" fill="#ffe583" stroke="none"/>
+    </g>
+  </symbol>
+  <symbol id="card-H" viewBox="0 0 48 48">
+    <g stroke="#35482d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#88cb58" d="M14 31L22 6Q26 1 28 7L26 18L36 4Q43 2 41 9L29 24L40 17Q46 17 43 23L20 36Z"/>
+      <path fill="#fffef0" d="M15 23Q20 24 24 30L16 42Q9 47 5 40Q2 36 7 31Z"/>
+      <path stroke="#66973c" stroke-width="2" d="M19 24L23 16M23 26L28 21"/>
+      <path stroke="#b6c991" d="M10 34L15 29"/>
+    </g>
+  </symbol>
+  <symbol id="card-I" viewBox="0 0 48 48">
+    <g stroke="#473253" stroke-width="2.3" fill="#9463c8" stroke-linejoin="round">
+      <circle cx="23" cy="38" r="6.8"/><circle cx="16" cy="29" r="7.1"/><circle cx="30" cy="29" r="7.3"/>
+      <circle cx="11" cy="19" r="7.1"/><circle cx="35" cy="19" r="7.1"/><circle cx="23" cy="19" r="7.8" fill="#ab80df"/>
+      <path stroke="#44552c" fill="#8fc75d" d="M23 11Q28 1 42 6Q38 16 23 11Z"/>
+      <path stroke="#5d4636" d="M23 12Q22 6 16 3" fill="none" stroke-linecap="round" stroke-width="3"/>
+      <path stroke="#e7c4f9" stroke-linecap="round" d="M9 16h1m10 1 1-1m-7 12h1m12 0h1m-8 9h1"/>
+    </g>
+  </symbol>
+  <symbol id="card-J" viewBox="0 0 48 48">
+    <g stroke="#283b5a" stroke-width="2.75" stroke-linejoin="round">
+      <path fill="#6893dc" d="M41 24Q45 43 24 44C-1 45 0 12 19 10Q36 8 41 24Z"/>
+      <path fill="#4368b2" stroke="none" d="M37 19Q37 39 11 36Q20 47 34 39Q44 32 37 19"/>
+      <path fill="#3d528e" d="M19 12L18 6L24 9L30 4L31 10L38 12L32 16L31 21L25 18L19 19L21 16L15 13Z"/>
+      <path d="M12 26q0-3 3-5" stroke="#c1e4fb" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </symbol>
+  <symbol id="card-X" viewBox="0 0 48 48">
+    <g stroke="#322f37" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.7">
+      <path d="M28 13Q27 6 33 7L38 8" fill="none"/>
+      <path fill="#575764" d="M18 13L20 8L32 12L30 16C44 28 33 48 17 44C-1 40 1 17 18 13Z"/>
+      <path fill="#3e3e4a" stroke="none" d="M31 19Q36 40 10 38Q20 48 32 39Q40 29 31 19Z"/>
+      <path d="M12 26Q13 22 17 21" stroke="#ece9ed" stroke-width="3.8" fill="none"/>
+      <path d="M35 5L39 6L42 2L42 7L46 9L42 11L41 16L38 12L33 13L36 9Z" fill="#ffd96a" stroke="#da692b" stroke-width="1.7"/>
+    </g>
+  </symbol>
+  <symbol id="card-back" viewBox="0 0 80 48">
+    <g fill="#def3f6" opacity=".75">
+      <path d="M13 12Q14 17 18 17Q14 18 13 22Q12 18 8 17Q12 16 13 12M65 25Q66 30 70 30Q66 31 65 35Q64 31 60 30Q64 29 65 25"/>
+      <circle cx="18" cy="31" r="1.6"/><circle cx="61" cy="13" r="1.6"/>
+    </g>
+    <path fill="#fffcee" stroke="#5b839f" stroke-width="2" stroke-linejoin="round" d="M29 15C31 6 48 5 51 14C54 24 44 24 44 29C44 33 36 33 36 29C36 22 45 21 43 16Q40 12 36 17C33 21 28 19 29 15ZM36 37a4.2 4 0 1 0 8.4 0 4.2 4 0 1 0-8.4 0"/>
+  </symbol>
+</defs>
+</svg>
+<svg width="0" height="0" class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="ic-undo" viewBox="0 0 24 24"><path d="M9 4 3 10 9 16M3 10H14Q21 10 21 16Q21 21 15 21H11"/></symbol>
+    <symbol id="ic-replay" viewBox="0 0 24 24"><path d="M3 4V10H9M3 10A9 9 0 1 1 5 18"/></symbol>
+    <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 4V20M4 12H20"/></symbol>
+    <symbol id="ic-help" viewBox="0 0 24 24"><path d="M2 5Q7 3 12 6Q17 3 22 5V20Q17 18 12 21Q7 18 2 20ZM12 6V21"/></symbol>
+    <symbol id="ic-gear" viewBox="0 0 24 24"><path d="M9.7 2H14L15 5L17 6L20 5L22 9L20 11V13L22 15L20 19L17 18L15 19L14 22H10L9 19L7 18L4 19L2 15L4 13V11L2 9L4 5L7 6L9 5Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+    <symbol id="ic-close" viewBox="0 0 24 24"><path d="M5 5L19 19M19 5L5 19"/></symbol>
+    <symbol id="ic-check" viewBox="0 0 24 24"><path d="M3 12L9 18L21 5"/></symbol>
+    <symbol id="ic-save" viewBox="0 0 24 24"><path d="M3 15V20H21V15M12 3V15M7 10L12 15L17 10"/></symbol>
+    <symbol id="ic-open" viewBox="0 0 24 24"><path d="M3 15V20H21V15M12 15V3M7 8L12 3L17 8"/></symbol>
+    <symbol id="ic-flag" viewBox="0 0 30 30"><path stroke="#754f37" stroke-width="3" d="M5 4L8 27"/><path fill="#86b86b" stroke="#47653c" stroke-width="2" d="M6 6Q12 1 18 4Q22 6 27 3L26 17Q22 21 16 18Q12 16 7 20Z"/></symbol>
+    <symbol id="ic-steps" viewBox="0 0 30 30"><g stroke="none" fill="#ae7242"><path d="M13 16Q10 8 5 10Q-1 11 3 22L13 19ZM4 24Q6 31 12 28Q16 26 14 21ZM16 10Q19 0 25 2Q30 4 26 14L16 12ZM16 14L25 16Q24 23 18 21Q14 20 16 14Z"/></g></symbol>
+  </defs>
+</svg>
+<main>
+  <header>
+    <h1 aria-label="十二列收纳铺"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 72" fill="none" stroke="#62422c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M10 31H66V62Q66 67 61 67H15Q10 67 10 62Z" fill="#f5c376"/>
+  <path d="M17 41H36V66H17Z" fill="#83bfac"/>
+  <path d="M44 41H60V56H44Z" fill="#fff4be"/>
+  <path d="M52 41V56M44 48H60M30 54V55" stroke-width="2.5"/>
+  <path d="M5 28L14 12Q15 10 18 10H58Q61 10 62 12L71 28V31C71 39 58 40 58 31C58 39 45 40 45 31C45 40 31 40 31 31C31 39 18 40 18 31C18 39 5 40 5 31Z" fill="#f07f5e"/>
+  <path d="M19 28 26 12H32L30 30Q30 38 24 37Q19 36 19 30M46 29 44 12H50L57 28Q58 37 52 37Q46 37 46 29" stroke="none" fill="#fff7d9"/>
+  <path d="M5 28H71" stroke-width="2" opacity=".55"/>
+  <path d="M38 15Q20 17 25 4Q35 3 38 15Q42 0 55 3Q50 16 38 15Z" fill="#90bf61"/>
+  <path d="M7 67H69" stroke-width="4"/>
+</svg></span><!-- # 圆头笔画手写标题，避免依赖本机中文字体。 -->
+<svg viewBox="0 0 348 62" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="sign">
+      <path d="M8 28L52 26M31 8V53M67 16L101 15M62 45L106 44"/>
+      <path d="M118 11L145 10M130 12Q127 26 118 32M127 22L142 21Q140 41 119 52M124 32L134 39M151 16L151 38M162 9V49Q162 55 153 51"/>
+      <path d="M178 17L178 41L191 36M191 8V53M207 8L198 28M204 19L223 18M217 20Q213 42 198 52M203 28Q207 43 223 51"/>
+      <path d="M246 8L234 24L246 23M251 17L234 38L249 35M234 50L250 45M258 52L258 19L281 18L281 50L275 49M269 8Q271 29 261 39M269 30L276 39"/>
+      <path d="M301 9L292 23M298 15H307M296 25H305M292 35H307M300 26V50L307 46M313 17L340 16M325 8V52M334 7L336 9M314 52L314 26L337 25V51L334 50M315 34L336 33M315 43L336 42"/>
+    </g>
+  </defs>
+  <use href="#sign" stroke="#fffef2" stroke-width="12.5"/>
+  <use href="#sign" stroke="#3e6046" stroke-width="6.8"/>
+</svg></h1>
+    <div class="stats">
+      <span><svg class="icon"><use href="#ic-steps"/></svg>步数 <b id="steps">0</b></span>
+      <span><svg class="icon"><use href="#ic-flag"/></svg>完成 <b id="completed">0</b><small>/11</small></span>
+    </div>
+    <nav aria-label="游戏操作">
+      <button id="undo" title="撤回上一步（Ctrl / ⌘ + Z）" disabled><svg class="icon"><use href="#ic-undo"/></svg>撤回<span id="left">0</span></button>
+      <button id="restart" title="重玩本局"><svg class="icon"><use href="#ic-replay"/></svg>重玩本局</button>
+      <button id="new" class="green"><svg class="icon"><use href="#ic-plus"/></svg>新一局</button>
+      <button id="help"><svg class="icon"><use href="#ic-help"/></svg>玩法</button>
+      <button id="settings" class="square" title="设置、存档与参考局" aria-label="设置、存档与参考局"><svg class="icon"><use href="#ic-gear"/></svg></button>
+    </nav>
+  </header>
+  <div class="playfield">
+    <section class="board wood" aria-label="主棋盘">
+      <div class="stud" aria-hidden="true"></div><div class="stud" aria-hidden="true"></div>
+      <div class="stud" aria-hidden="true"></div><div class="stud" aria-hidden="true"></div>
+      <div id="columns"></div>
+    </section>
+    <aside class="wood" aria-label="道具区，六个暂存槽">
+      <svg class="mascot" viewBox="0 0 104 68" aria-hidden="true">
+        <path d="M24 65Q14 36 52 38Q90 36 80 65" fill="#fffbea" stroke="#624832" stroke-width="3"/>
+        <use href="#sheep" transform="translate(21 0) rotate(-6 24 30) scale(1.32)"/>
+        <path d="M23 55C18 46 34 43 36 54Q36 62 30 61Q25 62 23 55M68 55C67 45 80 45 81 54Q80 62 75 61Q69 62 68 55" fill="#805b46" stroke="#583e2c" stroke-width="3"/>
+        <path d="M12 19L14 25L20 27L14 29L12 35L10 29L4 27L10 25ZM87 2L89 9L96 11L89 13L87 20L85 13L78 11L85 9Z" fill="#ffe075" stroke="#cb8c32" stroke-width="1.7"/>
+      </svg>
+      <h2>道具区</h2>
+      <div id="slots"></div>
+    </aside>
+  </div>
+</main>
+<div id="toast" role="status" hidden></div>
+<div class="sr" aria-live="polite" id="live"></div>
+<dialog aria-labelledby="dialogTitle" id="dialog"></dialog>
+<script>
+(() => {
+'use strict';
+// 列字符串由顶到底，大写为明牌，小写为暗牌。空位省略，渲染时统一在上方补齐。
+const Engine = (() => {
+  const COLUMNS = 12, SLOTS = 6, HEIGHT = 12, HISTORY = 5;
+  const faceUp = card => typeof card === 'string' && /^[A-JX]$/.test(card);
+  const isPosition = pos => Number.isInteger(pos) && pos >= 0 && pos < COLUMNS + SLOTS;
+  const top = (state, pos) => pos < COLUMNS ? state.cols[pos][0] : state.slots[pos - COLUMNS];
+
+  function create(initial, kind = 'reference') {
+    return {
+      initial: initial.slice(), kind,
+      state: {cols: initial.slice(), slots: Array(SLOTS).fill(null), steps: 0},
+      history: []
+    };
+  }
+
+  // 只数已经翻开的同类牌；大小写不同的同类牌也不能一起搬运。
+  function run(state, pos) {
+    if (!isPosition(pos) || !faceUp(top(state, pos))) return 0;
+    if (pos >= COLUMNS) return 1;
+    const col = state.cols[pos];
+    let n = 1;
+    while (n < col.length && col[n] === col[0]) n++;
+    return n;
+  }
+
+  function complete(col) {
+    return col.length === HEIGHT && faceUp(col[0]) && col === col[0].repeat(HEIGHT);
+  }
+
+  function won(state) {
+    if (state.cols.length !== COLUMNS || !state.cols.includes('') ||
+        state.slots.length !== SLOTS || state.slots.some(card => card !== null)) return false;
+    const full = state.cols.filter(complete);
+    return full.length === COLUMNS - 1 && new Set(full).size === COLUMNS - 1;
+  }
+
+  const reject = reason => ({ok: false, reason, count: 0, card: null});
+
+  // 选中预览、玩家操作、无路检测和回放都使用同一个合法性判定。
+  function plan(state, from, to) {
+    if (!isPosition(from) || !isPosition(to)) return reject('位置无效');
+    if (from === to) return reject('请选择其他位置');
+    if (won(state)) return reject('本局已完成');
+    const card = top(state, from);
+    if (!card) return reject(from < COLUMNS ? '本列为空' : '这个槽位是空的');
+    if (!faceUp(card)) return reject('只能移动顶部明牌');
+    let count = 1;
+    if (to >= COLUMNS) {
+      if (from >= COLUMNS) return reject('请将暂存牌放回棋盘');
+      if (state.slots[to - COLUMNS] !== null) {
+        return reject(state.slots.includes(null) ? '这个槽位已有牌' : '道具区已满');
+      }
+    } else {
+      const target = state.cols[to];
+      if (target.length >= HEIGHT) return reject('本列已满');
+      if (target.length && target[0] !== card) return reject('只能叠在相同图案上');
+      count = Math.min(run(state, from), HEIGHT - target.length);
+    }
+    return {ok: true, reason: '', count, card};
+  }
+
+  function move(game, from, to) {
+    const before = game.state;
+    const action = plan(before, from, to);
+    if (!action.ok) return {...action, flipped: false};
+    const {count, card} = action;
+    const cols = before.cols.slice(), slots = before.slots.slice();
+    let flipped = false;
+    if (from < COLUMNS) {
+      const left = cols[from].slice(count);
+      // 先搬完本次选定的牌，再仅翻开新的顶牌。已露出的炸弹也按普通明牌处理。
+      flipped = left.length > 0 && !faceUp(left[0]);
+      cols[from] = flipped ? left[0].toUpperCase() + left.slice(1) : left;
+    } else {
+      slots[from - COLUMNS] = null;
+    }
+    if (to < COLUMNS) cols[to] = card.repeat(count) + cols[to];
+    else slots[to - COLUMNS] = card;
+
+    // 不原地改动历史局面，牌列字符串可安全共享。翻牌和搬运合用一次快照。
+    game.history.push(before);
+    if (game.history.length > HISTORY) game.history.shift();
+    game.state = {cols, slots, steps: before.steps + 1};
+    return {...action, flipped};
+  }
+
+  function undo(game) {
+    if (!game.history.length) return false;
+    game.state = game.history.pop();
+    return true;
+  }
+
+  function hasMove(state) {
+    if (won(state)) return false;
+    for (let from = 0; from < COLUMNS + SLOTS; from++) {
+      for (let to = 0; to < COLUMNS + SLOTS; to++) {
+        if (plan(state, from, to).ok) return true;
+      }
+    }
+    return false;
+  }
+
+  return {create, run, complete, won, plan, move, undo, hasMove};
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
+// 参考局为附件提供的可解样例。这里只将路线用于验证和测试，不向玩家推荐步骤。
+const Deals = ((rules) => {
+  const columns = [
+    'AGIAAAHGJXF', 'BBDBEJICIXB', 'CDFEJACDFXG', 'DGCFHEEEEXE', 'EAHHIDCFJXG', 'FGJCCADFJXB',
+    'BBBJGHHBIXC', 'GAGBEJEIHXH', 'HHIAGIDFFXE', 'IBEDJICDDXD', 'JFDJFIHHAXA', 'FBCACGIGCXJ'
+  ];
+  const layout = col => col[0] + col.slice(1, 9).toLowerCase() + col[9] + col[10].toLowerCase();
+  const reference = Object.freeze(columns.map(layout));
+  const route = Object.freeze(`
+    6>12 8>6 2>7 1>8 1>6 10>1 7>10 2>7 4>2 4>S
+    3>4 3>2 12>3 7>12 10>7 5>10 5>8 9>5 9>5 9>1
+    8>9 6>8 11>6 11>3 11>2 11>6 3>11 3>10 6>3 4>6
+    4>11 5>4 5>4 1>5 1>9 9>1 8>9 SG>9 7>8 7>3
+    7>S 7>4 4>7 10>4 2>10 2>S 2>4 2>3 2>5 2>6
+    2>5 2>S SB>2 8>2 12>2 8>4 12>6 3>8 1>3 1>S
+    1>7 SG>1 9>1 SA>12 5>9 10>5 10>S 10>S 6>10 6>10
+    6>12 5>6 5>10 11>5 11>S 11>S 7>11 7>2 9>7 SI>7
+    SI>7 9>6 9>5 5>9 SJ>5 8>5 8>4 8>S 11>8 3>11
+    3>S 6>3 6>9 6>5 6>S 6>2 7>6 SI>6 7>S 10>7
+    SC>7 10>S 3>10 3>S SX>3 SX>3 SX>3 12>11 12>S 12>7
+    12>1 12>6 12>S 12>7 12>3 5>12 5>3 5>S 3>5 1>3
+    1>12 1>5 9>1 SF>1 SG>3 SG>3 9>5 4>9 4>9 4>9
+    4>9 4>5 4>9 10>4 10>5 10>4 SD>4 8>10 8>5 8>10
+    SH>10 11>8 11>5 11>8 SA>8
+  `.trim().split(/\s+/));
+
+  // 每行分别为列号、起牌、末牌、首个对应操作。表内编号从 1 开始。
+  const spans = [
+    [5,1,2,16], [9,1,3,18], [11,1,4,23], [7,4,6,40], [2,4,9,46],
+    [10,5,6,67], [11,6,7,75], [8,7,8,87], [6,8,9,93], [12,5,9,110]
+  ];
+
+  // 仅在验证路线时按最小编号选槽。找不到槽时返回非法位置，不能误用第 12 列。
+  function resolve(state, token) {
+    const [a, b] = token.split('>');
+    const slot = card => {
+      const index = state.slots.indexOf(card);
+      return index < 0 ? -1 : 12 + index;
+    };
+    return [a[0] === 'S' ? slot(a[1]) : Number(a) - 1, b === 'S' ? slot(null) : Number(b) - 1];
+  }
+
+  // 可复现的 32 位伪随机序列，用来测试不同洗牌结果。
+  function randomSource(seed) {
+    let x = seed >>> 0;
+    return () => {
+      x = (x + 0x6D2B79F5) >>> 0;
+      let n = Math.imul(x ^ (x >>> 15), 1 | x);
+      n ^= n + Math.imul(n ^ (n >>> 7), 61 | n);
+      return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function permutation(length, random) {
+    const p = Array.from({length}, (_, i) => i);
+    for (let i = length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [p[i], p[j]] = [p[j], p[i]];
+    }
+    return p;
+  }
+
+  // 数字始终表示列号，S 后面的字母表示要取回的牌。两者都必须同步置换。
+  function remap(cols, tokens, positions, faces) {
+    const initial = Array(12);
+    const rename = value => value.replace(/[A-J]/g, ch => faces[ch.charCodeAt(0) - 65]);
+    cols.forEach((col, i) => { initial[positions[i]] = layout(rename(col)); });
+    const steps = tokens.map(token => rename(token).replace(/\d+/g, n => positions[Number(n) - 1] + 1));
+    return {initial, route: steps};
+  }
+
+  function shuffle(random) {
+    const cols = columns.slice(), tokens = route.slice();
+    for (const [column, start, end, step] of spans) {
+      const order = permutation(end - start + 1, random);
+      const col = cols[column - 1];
+      const segment = order.map(offset => col[start - 1 + offset]).join('');
+      cols[column - 1] = col.slice(0, start - 1) + segment + col.slice(end);
+      const moves = order.map(offset => tokens[step - 1 + offset]);
+      tokens.splice(step - 1, order.length, ...moves);
+    }
+    const positions = permutation(12, random);
+    const faces = permutation(10, random).map(index => 'ABCDEFGHIJ'[index]);
+    return remap(cols, tokens, positions, faces);
+  }
+
+  // 每次验证使用单独的牌局对象。只接收所有移动合法且最终通关的方案。
+  function verified(deal, previous) {
+    const sameAs = other => other && deal.initial.every((col, i) => col === other[i]);
+    if (sameAs(reference) || sameAs(previous)) return false;
+    const trial = rules.create(deal.initial, 'random');
+    for (const token of deal.route) {
+      if (!rules.move(trial, ...resolve(trial.state, token)).ok) return false;
+    }
+    return rules.won(trial.state);
+  }
+
+  function generate(previousInitial, seed = Math.floor(Math.random() * 4294967296)) {
+    const random = randomSource(seed);
+    for (let attempt = 0; attempt < 32; attempt++) {
+      const deal = shuffle(random);
+      if (verified(deal, previousInitial)) return deal;
+    }
+    // 备用局只轮转列号，保留固定局的合法性，并再次完整回放。
+    for (const shift of [1, 2]) {
+      const positions = columns.map((_, i) => (i + shift) % 12);
+      const deal = remap(columns, route, positions, 'ABCDEFGHIJ');
+      if (verified(deal, previousInitial)) return deal;
+    }
+    throw new Error('牌局验证失败，请切换到参考局');
+  }
+
+  return {reference, route, resolve, generate};
+})(typeof module !== 'undefined' && module.exports ? require('./engine.js') : Engine);
+
+if (typeof module !== 'undefined' && module.exports) module.exports = Deals;
+// 存档仅保存牌局数据。浏览器禁止本地存储时，仍可独立导入和导出 JSON。
+const Saves = (() => {
+  const node = typeof module !== 'undefined' && module.exports;
+  const rules = node ? require('./engine.js') : Engine;
+  const deals = node ? require('./deals.js') : Deals;
+  const key = 'twelve-trays.save.v1';
+  const version = 1;
+  const same = (a, b) => a.every((value, i) => value === b[i]);
+
+  function check(valid, reason) {
+    if (!valid) throw new Error(reason);
+  }
+
+  function checkCards(cols, slots) {
+    const cards = (cols.join('') + slots.join('')).toUpperCase();
+    check(cards.length === 132, '存档中的总牌数应为 132 张');
+    for (const card of 'ABCDEFGHIJX') {
+      check(cards.split(card).length === 13, '存档中每种图案应各有 12 张');
+    }
+  }
+
+  function checkInitial(kind, initial) {
+    check(kind === 'reference' || kind === 'random', '无法识别牌局类型');
+    check(Array.isArray(initial) && initial.length === 12 &&
+      initial.every(col => typeof col === 'string' && /^[A-J][a-j]{8}X[a-j]$/.test(col)),
+    '存档中的初始牌局不符合规则');
+    checkCards(initial, []);
+    check((kind === 'reference') === same(initial, deals.reference), '牌局类型与初始牌序不符');
+  }
+
+  // 顶部只能是同类明牌。未翻开的部分必须仍在原列原位，含预先可见的炸弹。
+  function checkColumn(col, original) {
+    check(typeof col === 'string' && col.length <= 12 && /^[A-JXa-j]*$/.test(col),
+      '存档中的列容量或牌面无效');
+    if (!col) return 11;
+    check(/^[A-JX]/.test(col), '列顶不能是暗牌');
+    let end = 1;
+    while (col[end] === col[0]) end++;
+    const rest = col.slice(end);
+    if (rest) {
+      check(original.endsWith(rest) && col[0] === original[10 - rest.length]?.toUpperCase(),
+        '暗牌顺序、翻面状态或叠放方式不正确');
+      return 10 - rest.length;
+    }
+    // 底牌翻开至少需移走上面的十张原始牌。若图案已不同，底牌也曾移走。
+    return col[0] === original[10].toUpperCase() ? 10 : 11;
+  }
+
+  function readState(data, initial) {
+    check(data && Number.isSafeInteger(data.steps) && data.steps >= 0, '存档步数无效');
+    const { cols, slots, steps } = data;
+    check(Array.isArray(cols) && cols.length === 12, '棋盘应有 12 列');
+    check(Array.isArray(slots) && slots.length === 6 &&
+      slots.every(s => s === null || (typeof s === 'string' && /^[A-JX]$/.test(s))),
+    '道具区应有 6 个槽，每槽最多一张明牌');
+    const minSteps = cols.reduce((sum, col, i) => sum + checkColumn(col, initial[i]), 0);
+    checkCards(cols, slots);
+    check(steps >= minSteps && (steps > 0 || same(cols, initial)), '存档步数与棋盘进度不符');
+    return { cols, slots, steps };
+  }
+
+  // 从占用格数的增减确定起点、终点，再用正式规则重走，逐格比较结果。
+  function checkTransition(before, after) {
+    const sizes = s => s.cols.map(c => c.length).concat(s.slots.map(s => s ? 1 : 0));
+    const a = sizes(before);
+    const b = sizes(after);
+    const from = a.findIndex((n, i) => n > b[i]);
+    const to = a.findIndex((n, i) => n < b[i]);
+    const probe = { state: before, history: [] };
+    check(!rules.won(before) && from >= 0 && to >= 0 &&
+      rules.move(probe, from, to).ok && probe.state.steps === after.steps &&
+      same(probe.state.cols, after.cols) && same(probe.state.slots, after.slots),
+    '存档中的撤回记录不连贯');
+  }
+
+  function decode(text) {
+    check(typeof text === 'string' && text.length <= 65536, '存档文件无效或过大');
+    let data;
+    try {
+      data = JSON.parse(text.trim());
+    } catch {
+      throw new Error('请选择有效的 JSON 存档');
+    }
+    check(data && data.version === version, '不支持此存档版本');
+    const { kind, initial } = data;
+    checkInitial(kind, initial);
+    check(Array.isArray(data.history) && data.history.length <= 5, '撤回记录不能超过 5 步');
+    const history = data.history.map(snapshot => readState(snapshot, initial));
+    const state = readState(data.state, initial);
+    for (let i = 0; i < history.length; i++) {
+      checkTransition(history[i], history[i + 1] || state);
+    }
+    return { kind, initial, state, history };
+  }
+
+  function encode({ kind, initial, state, history }) {
+    return JSON.stringify({ version, kind, initial, state, history });
+  }
+
+  function load() {
+    let text;
+    try {
+      text = globalThis.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+    // 解析错误由界面提示，与浏览器禁用存储区分开。
+    return text === null ? null : decode(text);
+  }
+
+  function save(game) {
+    try {
+      globalThis.localStorage.setItem(key, encode(game));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  return { load, save, encode, decode };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = Saves;
+// # 渲染层绝不把暗牌内容写入 DOM、悬停提示或无障碍名称。
+const View = (() => {
+  const names = {A:'小草',B:'小羊',C:'奶酪',D:'草莓',E:'南瓜',F:'牛奶',G:'薯条',H:'大葱',I:'葡萄',J:'蓝莓',X:'炸弹'};
+  const byId = id => document.getElementById(id);
+  const icon = id => '<svg class="icon" aria-hidden="true"><use href="#ic-' + id + '"/></svg>';
+  const image = id => '<svg aria-hidden="true"><use href="#card-' + id + '"/></svg>';
+  const positions = Array.from({length:18},(_,i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.pos = i;
+    byId(i<12?'columns':'slots').append(button);
+    return button;
+  });
+  function tile(card, cls='') {
+    const base = 'cell ' + cls;
+    if (!card) return '<span class="'+base+' empty"></span>';
+    if (!names[card]) return '<span class="'+base+' tile back" aria-label="暗牌" title="暗牌">'+image('back')+'</span>';
+    return '<span class="'+base+' tile" data-card="'+card+'" title="'+names[card]+'">'+image(card)+'</span>';
+  }
+  const preview = count => '<span class="preview">'+count+' 张</span>';
+  const top = i => positions[i].querySelector('.front');
+  const label = i => i<12 ? '第 '+(i+1)+' 列' : '道具区第 '+(i-11)+' 槽';
+
+  function draw(game, selected) {
+    const {state,history} = game;
+    byId('steps').textContent = state.steps;
+    byId('completed').textContent = state.cols.filter(Engine.complete).length;
+    byId('undo').disabled = !history.length;
+    byId('left').textContent = history.length;
+    byId('undo').setAttribute('aria-label','撤回，还可撤回 '+history.length+' 步');
+    positions.forEach((el,i) => {
+      const chosen = selected === i;
+      const count = selected === null ? 0 : Engine.plan(state,selected,i).count;
+      const run = Engine.run(state,i);
+      let word = label(i);
+      el.className = 'place '+(i<12?'col':'slot')+(chosen?' selected':'')+(count?' target':'');
+      if (i<12) {
+        const col = state.cols[i], finished = Engine.complete(col);
+        const empty = 12-col.length;
+        let html = '<span class="number">'+(i+1)+(finished?icon('check'):'')+'</span><span class="track">';
+        for (let j=0; j<empty; j++) {
+          html += '<span class="cell empty'+(j>=empty-count?' landing':'')+'">'+
+            (j===empty-1 && count ? preview(count):'')+'</span>';
+        }
+        for (let j=0; j<col.length; j++) {
+          html += tile(col[j], (j===0?'front ':'')+(chosen && j<run?'picked':''));
+        }
+        el.innerHTML = html+'</span>';
+        word += col ? '，顶部'+names[col[0]]+' '+run+' 张，空位 '+empty+' 个':'，空列';
+        if (finished) word += '，已完成';
+      } else {
+        const card = state.slots[i-12];
+        word += card?'，'+names[card]:'，空槽';
+        el.innerHTML = card ? tile(card,'front '+(chosen?'picked':'')) :
+          '<span class="slotWell">'+icon('plus')+(count?preview(count):'')+'</span>';
+      }
+      if (chosen) word += '，已选中，再次点击取消';
+      if (count) word += '，可移入 '+count+' 张';
+      el.setAttribute('aria-label', word);
+      el.setAttribute('aria-pressed', String(chosen));
+    });
+  }
+
+  // # 起点取自旧棋盘。先画新棋盘并遮住落点，再让磁贴沿短弧线飞过去。
+  const startRects = (from,count) => Array.from(positions[from].querySelectorAll('.tile'))
+    .slice(0,count).map(el=>el.getBoundingClientRect());
+  async function animate(from,to,result,rects) {
+    if (!Element.prototype.animate || !rects.length) return;
+    const {card,count,flipped} = result;
+    const landing = Array.from(positions[to].querySelectorAll('.tile')).slice(0,count);
+    const pending = [];
+    const ghosts = [];
+    const flip = flipped ? top(from) : null;
+    try {
+      landing.forEach((el,j)=>{
+        const start = rects[j], end = el.getBoundingClientRect();
+        const fly = document.createElement('div');
+        fly.className = 'flying';
+        fly.setAttribute('aria-hidden','true');
+        fly.innerHTML = image(card)+(j===0?'<strong>×'+count+'</strong>':'');
+        Object.assign(fly.style,{left:end.left+'px',top:end.top+'px',width:end.width+'px',height:end.height+'px',zIndex:30-j});
+        document.body.append(fly);
+        ghosts.push(fly);
+        el.style.visibility = 'hidden';
+        const x = start.left-end.left, y = start.top-end.top;
+        const lift = Math.min(42,start.top*.28);
+        pending.push(fly.animate([
+          {transform:'translate('+x+'px,'+y+'px) scale('+start.width/end.width+','+start.height/end.height+')'},
+          {transform:'translate('+x*.5+'px,'+(y*.5-lift)+'px) scale(1.06)'},
+          {transform:'none'}
+        ],{duration:320,easing:'ease-in-out',fill:'both'}).finished);
+      });
+      if (flip) {
+        const cover = document.createElement('span');
+        cover.innerHTML = tile('a');
+        const back = cover.firstChild;
+        back.style.cssText = 'position:absolute;inset:0';
+        flip.parentNode.append(back);
+        // 锁定暗牌在原格位置。
+        back.style.top = flip.offsetTop+'px';
+        back.style.left = flip.offsetLeft+'px';
+        back.style.width = flip.offsetWidth+'px';
+        back.style.height = flip.offsetHeight+'px';
+        ghosts.push(back);
+        pending.push(back.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{delay:170,duration:115,fill:'both'}).finished);
+        pending.push(flip.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{delay:285,duration:130,easing:'ease-out',fill:'backwards'}).finished);
+      }
+      await Promise.allSettled(pending);
+    } finally {
+      ghosts.forEach(node=>node.remove());
+      landing.forEach(node=>node.style.visibility='');
+    }
+  }
+  return {draw,icon,image,positions,label,names,startRects,animate,byId};
+})();
+// # 输入、弹窗和自动存档。一次搬运只调用一次正式规则，动画期间不接受新的搬运。
+const $ = View.byId;
+const dialog = $('dialog');
+const kindName = kind => kind === 'reference' ? '参考局' : '随机局';
+const fresh = () => Engine.create(Deals.reference);
+let game, selected = null, busy = false, canSave = true, toastTimer;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let quiet = false, lastWin = 0;
+// # 只记本浏览器最近一次实际走完的步数。读档或打开胜局不会刷新个人记录。
+try {
+  const stored = Number(localStorage.getItem('twelve-trays.lastWin'));
+  if (Number.isSafeInteger(stored) && stored > 0) lastWin = stored;
+} catch {}
+try { quiet = localStorage.getItem('twelve-trays.reduce')==='1'; } catch {}
+const draw = () => View.draw(game,selected);
+function toast(message, ms=1800) {
+  clearTimeout(toastTimer);
+  $('toast').hidden = !message;
+  $('toast').textContent = message;
+  toastTimer = setTimeout(()=>$('toast').hidden=true,ms);
+}
+function save() {
+  const previous = canSave;
+  canSave = Saves.save(game);
+  if (previous && !canSave) toast('自动保存不可用，可在设置中导出存档',4000);
+}
+function select(i) {
+  selected = i;
+  draw();
+  if (i!==null) $('live').textContent = View.positions[i].getAttribute('aria-label');
+}
+function clear() {
+  if (selected!==null) select(null);
+  toast('');
+}
+function undo() {
+  if (busy || !Engine.undo(game)) return;
+  selected = null;
+  save();
+  draw();
+  $('live').textContent = '已撤回，当前 '+game.state.steps+' 步';
+  toast('');
+}
+async function play(i) {
+  if (busy || dialog.open) return;
+  if (Engine.won(game.state)) return outcome();
+  toast('');
+  if (selected===i) return select(null);
+  if (selected===null) {
+    if (!Engine.run(game.state,i)) return toast(i<12?'请先选择有牌的列':'请先选择要暂存的牌');
+    return select(i);
+  }
+  const from = selected;
+  const plan = Engine.plan(game.state,from,i);
+  if (!plan.ok) return toast(plan.reason);
+  const motion = !quiet && !reduced.matches;
+  const rects = motion ? View.startRects(from,plan.count) : [];
+  busy = true;
+  try {
+    const result = Engine.move(game,from,i);
+    if (!result.ok) return toast(result.reason);
+    selected = null;
+    save();
+    draw();
+    $('live').textContent = View.names[result.card]+' '+result.count+' 张已移至'+View.label(i)+'，共 '+game.state.steps+' 步';
+    if (Engine.won(game.state)) {
+      lastWin = game.state.steps;
+      try { localStorage.setItem('twelve-trays.lastWin',String(lastWin)); } catch {}
+    }
+    if (motion) await View.animate(from,i,result,rects);
+  } finally {
+    busy = false;
+  }
+  outcome();
+}
+View.positions.forEach((button,i)=>button.addEventListener('click',()=>play(i)));
+function closeDialog() { if (dialog.open) dialog.close(); }
+function show(title, content) {
+  clear();
+  dialog.innerHTML = '<button class="close" aria-label="关闭">'+View.icon('close')+'</button>'+
+    '<h2 id="dialogTitle">'+title+'</h2>'+content;
+  dialog.querySelector('.close').onclick = closeDialog;
+  if (!dialog.open) dialog.showModal();
+  dialog.querySelector('.close').focus({preventScroll:true});
+}
+const button = (id,label,primary=false) => '<button id="'+id+'" class="btn'+(primary?' green':'')+'">'+label+'</button>';
+function confirmChange(title,body,caption,action) {
+  show(title, '<p>'+body+'</p><div class="actions">'+button('cancel','取消')+button('confirm',caption,true)+'</div>');
+  $('cancel').onclick = closeDialog;
+  $('confirm').onclick = () => { closeDialog(); action(); };
+}
+function replace(next) {
+  game = next;
+  selected = null;
+  draw();
+  save();
+  outcome();
+}
+function start(mode) {
+  if (busy) return;
+  const restart = mode==='restart', reference = mode==='reference';
+  const title = restart?'重玩本局':reference?'切换到参考局':'新一局';
+  const body = restart?'牌序和暗牌位置保持不变。':reference?'将重新开始固定的参考局。':'将为你生成一局新的可解牌局。';
+  const change = () => {
+    closeDialog();
+    try {
+      const next = restart ? Engine.create(game.initial,game.kind) :
+        reference ? fresh() : Engine.create(Deals.generate(game.initial).initial,'random');
+      replace(next);
+      toast(restart?'已恢复本局开局':reference?'已开启参考局':'新一局已就绪');
+    } catch (e) { toast(e.message,3500); }
+  };
+  if (game.state.steps) {
+    confirmChange(title,body+'当前 '+game.state.steps+' 步进度和撤回记录将被替换。',title,change);
+  } else change();
+}
+function outcome() {
+  const win = Engine.won(game.state);
+  if (!win && Engine.hasMove(game.state)) return;
+  const count = game.state.steps;
+  show(win?'全部收纳完成！':'暂时无路可走',
+    (win?'<svg class="medal" aria-hidden="true"><use href="#card-B"/></svg><p>11 列全部归位，道具区已清空。本局用了 <strong>'+count+' 步</strong>。</p>':
+      '<p>当前没有合法的搬运、存入或取回操作。'+(game.history.length?'可以撤回上一步，再试试其他放法。':'撤回次数已用完，可以重玩或换局。')+'</p>')+
+    '<div class="actions">'+button('view','查看棋盘')+(!win && game.history.length?button('backStep','撤回',true):'')+
+    button('again','重玩本局')+button('another','新一局',win || !game.history.length)+'</div>');
+  $('view').onclick = closeDialog;
+  if ($('backStep')) $('backStep').onclick = () => { closeDialog(); undo(); };
+  $('again').onclick = () => start('restart');
+  $('another').onclick = () => start('new');
+}
+function help() {
+  if (busy) return;
+  const line = (card,text) => '<div class="helpLine">'+View.image(card)+'<div>'+text+'</div></div>';
+  show('怎么玩',
+    line('B','<strong>整理 11 列</strong>　每列装满 12 张同类明牌，留一列空着，清空道具区就能通关。')+
+    line('D','<strong>点两次搬牌</strong>　选一列，再点同类列或空列。只搬顶部相连的同类明牌，绿色数字表示能放几张。')+
+    line('back','<strong>露出就翻开</strong>　每次只翻开新露出的那一张。即便同类，也要等下次才能移动。')+
+    line('X','<strong>炸弹也要收好</strong>　炸弹不会爆炸。上面的牌搬完才能移动它，搬走后才能翻开底牌。')+
+    line('C','<strong>灵活暂存</strong>　选列后点空槽，只存一张。点任意已占用槽，再点棋盘就能取回。')+
+    '<p class="note">再点原列或按 Esc 取消。按 ⌘ Z 或 Ctrl Z 撤回，最多保留最近 5 步。设置中可切换参考局或导出存档。</p>');
+}
+function settings() {
+  if (busy) return;
+  show('设置与存档',
+    '<div class="row"><span>当前牌局　<strong>'+kindName(game.kind)+'</strong></span>'+button('reference','参考局')+'</div>'+
+    (lastWin ? '<p id="record">上次通关用了 <strong>'+lastWin+' 步</strong></p>' : '')+
+    '<label class="row" for="reduce">减少动态效果<input id="reduce" type="checkbox"></label>'+
+    '<p class="note">'+(reduced.matches?'已跟随系统减少动态效果。':'')+
+    (canSave?'进度自动保存在本浏览器。':'本浏览器无法自动保存，请及时导出存档。')+'网页、离线文件或其他浏览器之间，可用存档转移进度。</p>'+
+    '<div class="actions">'+button('export',View.icon('save')+'导出存档',true)+button('import',View.icon('open')+'导入存档')+'</div>'+
+    '<input id="importFile" type="file" accept=".json,application/json" hidden>');
+  $('reference').onclick = () => start('reference');
+  $('reduce').checked = quiet || reduced.matches;
+  $('reduce').disabled = reduced.matches;
+  $('reduce').onchange = event => {
+    quiet = event.target.checked;
+    try { localStorage.setItem('twelve-trays.reduce',quiet?'1':'0'); } catch {}
+  };
+  $('export').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([Saves.encode(game)],{type:'application/json'}));
+    a.download = '十二列收纳铺-'+kindName(game.kind)+'-'+game.state.steps+'步.save.json';
+    dialog.append(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  };
+  $('import').onclick = () => $('importFile').click();
+  $('importFile').onchange = async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      if (file.size>65536) throw new Error('文件过大，请选择游戏导出的 JSON 存档');
+      const next = Saves.decode(await file.text());
+      if (!dialog.open || !event.target.isConnected) return;
+      confirmChange('导入存档','将用存档中的'+kindName(next.kind)+'（'+next.state.steps+' 步）替换当前牌局和撤回记录。','确认导入',()=>replace(next));
+    } catch (e) {
+      closeDialog();
+      toast(e.message,3500);
+    }
+  };
+}
+$('undo').onclick = undo;
+$('restart').onclick = () => start('restart');
+$('new').onclick = () => start('new');
+$('help').onclick = help;
+$('settings').onclick = settings;
+document.addEventListener('keydown',event=>{
+  if (dialog.open) return;
+  if ((event.ctrlKey||event.metaKey) && !event.shiftKey && event.key.toLowerCase()==='z') {
+    event.preventDefault();
+    if (!event.repeat) undo();
+  } else if (event.key==='Escape') clear();
+});
+try {
+  game = Saves.load() || fresh();
+  save();
+} catch (e) {
+  game = fresh();
+  toast('未能恢复存档，已打开参考局。'+e.message,5000);
+}
+draw();
+outcome();
+})();
+</script>
+</body>
+</html>
