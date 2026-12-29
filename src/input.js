@@ -37,18 +37,33 @@ function clear() {
   toast('');
 }
 
-// # 先检查落点，再一次性完成搬运。只有翻开了问号，规则引擎才会增加步数和可撤回次数。
+// # 点槽或道具区任意位置进入取牌状态。先按目标匹配暂存牌，再决定是否换选。
+function intent(i) {
+  const {state} = game;
+  if (selected===i) return {pick:null};
+  if (i>=12) {
+    if (state.slots[i-12]) return {pick:i};
+    if (i===18 || selected===null || selected>=12) {
+      const first = state.slots.findIndex(Boolean);
+      if (first<0) return {error:'道具区暂时没有牌'};
+      return {pick:selected>=12 ? selected : first+12};
+    }
+  }
+  const from = Engine.sourceFor(state,selected,i);
+  if (Engine.canSelect(state,i,from)) return {pick:i};
+  if (selected===null) return {error:'请先选择有牌的列'};
+  return {from};
+}
+
 function play(i,touch) {
   if (dialog.open) return;
   View.finishMotion();
   if (Engine.won(game.state)) return outcome();
   toast('');
-  if (selected===i) return select(null);
-  if (selected===null) {
-    if (!Engine.run(game.state,i)) return toast(i<12?'请先选择有牌的列':'请先选择要暂存的牌');
-    return select(i);
-  }
-  const from = selected;
+  const action = intent(i);
+  if (action.error) return toast(action.error);
+  if ('pick' in action) return select(action.pick);
+  const {from} = action;
   const plan = Engine.plan(game.state,from,i);
   if (!plan.ok) return toast(plan.reason);
   const motion = !quiet && !reduced.matches && !!Element.prototype.animate;
@@ -77,9 +92,10 @@ const cancelTouch = bindBoard({
   play,dialog,restore:draw,
   preview(i) {
     View.finishMotion();
-    if (selected===null && Engine.run(game.state,i) && !Engine.won(game.state)) {
-      View.draw(game,i);
-    }
+    // # 按住新图案时预览落点，松手才换选。滑开时仍可恢复原先选择。
+    if (Engine.won(game.state)) return;
+    const {pick} = intent(i);
+    if (Number.isInteger(pick)) View.draw(game,pick);
   }
 });
 function closeDialog() { if (dialog.open) dialog.close(); }
@@ -94,37 +110,26 @@ function show(title,content) {
 
 const button = (id,label,primary=false) => '<button id="'+id+'" class="btn'+(primary?' green':'')+'">'+label+'</button>';
 
-// # 按钮、快捷键和无路提示共用同一个入口。预选步数和关闭弹窗均不消耗机会。
+// # 每次触发只还原一次翻牌，不打开步数选择框，不受搬牌动画影响。
 function undo() {
   if (!game.history.length) return;
-  let depth = game.history.length;
-  const choices = game.history.map((_,i) =>
-    '<button class="btn" data-depth="'+(i+1)+'">'+(i+1)+' 步</button>').join('');
-  show('撤回几步？',
-    '<p>每局只能撤回 <strong>1 次</strong>，最多 <strong>5 步</strong>。只计算翻开的问号，期间的搬牌和暂存也会一起还原。</p>'+
-    '<div class="depths" role="group" aria-label="选择撤回步数">'+choices+'</div>'+
-    '<div class="rewind" aria-live="polite">'+View.icon('steps')+'翻牌数 <b>'+game.state.steps+'</b>'+
-    '<span aria-label="回到">→</span><strong id="targetSteps"></strong></div>'+
-    '<div class="actions">'+button('cancelUndo','取消')+button('confirmUndo','确认撤回',true)+'</div>');
-  const options = dialog.querySelectorAll('[data-depth]');
-  function choose(n) {
-    depth = n;
-    for (const option of options) {
-      option.setAttribute('aria-pressed',String(Number(option.dataset.depth)===depth));
-    }
-    $('targetSteps').textContent = game.state.steps-depth;
-    $('confirmUndo').textContent = '确认撤回 '+depth+' 步';
-  }
-  for (const option of options) option.onclick = () => choose(Number(option.dataset.depth));
-  choose(depth);
-  $('cancelUndo').onclick = closeDialog;
-  $('confirmUndo').onclick = () => {
-    if (!dialog.open || !Engine.undo(game,depth)) return;
-    closeDialog();
-    draw();
-    Sound.undo();
-    toast('已撤回 '+depth+' 步，本局撤回机会已用完');
-  };
+  clear();
+  if (!Engine.undo(game)) return;
+  closeDialog();
+  draw();
+  Sound.undo();
+  const left = game.history.length;
+  toast(left?'已退 1 步，还可连退 '+left+' 步。搬牌后结束撤回':'已退 1 步，本局撤回已结束',1550);
+}
+
+// # 明牌只控制可见性，不修改未解锁的牌、翻牌计数或撤回历史。
+function toggleReveal() {
+  cancelTouch();
+  View.finishMotion();
+  closeDialog();
+  game.revealAll = !game.revealAll;
+  draw();
+  toast(game.revealAll?'明牌已开启，蓝底牌仍需逐张解锁':'明牌已关闭，已翻过的图案仍保留',1350);
 }
 
 function start(mode) {
@@ -142,7 +147,7 @@ function start(mode) {
     toast(restart?'已恢复本局开局':reference?'已开启参考局':'新一局已就绪',1100);
   };
   if (game.state.steps>0) {
-    show(title,'<p>'+body+'当前进度将清空，撤回机会恢复为 1 次。</p><div class="actions">'+
+    show(title,'<p>'+body+'当前进度将清空，恢复一轮撤回，明牌关闭。</p><div class="actions">'+
       button('cancel','取消')+button('confirm',title,true)+'</div>');
     $('cancel').onclick = closeDialog;
     $('confirm').onclick = change;
@@ -155,11 +160,13 @@ function outcome() {
   if (!win && Engine.hasMove(game.state)) return;
   show(win?'全部收纳完成！':'暂时无路可走',
     (win?'<svg class="medal" aria-hidden="true"><use href="#card-B"/></svg><p>132 张牌各归其位，11 列全部整齐，道具区已清空。</p>':
-      '<p>现在没有可以搬动、暂存或取回的牌。'+(game.history.length?'本局还可撤回 1 次，最多退回 '+game.history.length+' 步。':'本局撤回机会已用完，可以重玩或换局。')+'</p>')+
-    '<div class="actions">'+button('view','查看棋盘')+(!win && game.history.length?button('backStep','撤回',true):'')+
+      '<p>当前没有可行的搬法。可以查看明牌，'+(game.history.length?'或先撤回一步再试。':'也可以重玩或换局。')+'</p>')+
+    '<div class="actions">'+button('view','查看棋盘')+(!win && game.history.length?button('backStep','撤回一步',true):'')+
+    (!win?button('showAll',game.revealAll?'关闭明牌':'查看明牌'):'')+
     button('again','重玩本局')+button('another','新一局',win || !game.history.length)+'</div>');
   $('view').onclick = closeDialog;
   if ($('backStep')) $('backStep').onclick = undo;
+  if ($('showAll')) $('showAll').onclick = toggleReveal;
   $('again').onclick = () => start('restart');
   $('another').onclick = () => start('new');
 }
@@ -169,11 +176,12 @@ function help() {
   show('怎么玩',
     line('B','<strong>整理 11 列</strong>　每列装满 12 张同类明牌，留一列空着，清空道具区就能通关。')+
     line('D','<strong>点两次搬牌</strong>　选一列，再点同类列或空列。只搬顶部相连的同类明牌，绿色数字表示能放几张。')+
-    line('C','<strong>灵活暂存</strong>　选列后点空槽，只存一张。点任意有牌的槽，再点合适的列就能取回。')+
-    line('back','<strong>翻问号才算一步</strong>　露出的问号自动翻开一张。只挪明牌不计步。')+
-    line('F','<strong>每局只能撤回一次</strong>　可选最近 1 至 5 步，期间的搬牌也会还原。即使只退 1 步，确认后本局也不能再撤回。取消不消耗机会。')+
+    line('A','<strong>直接换选</strong>　选中小草后，直接点奶酪就能改选奶酪。暂存区也一样。再点已选的位置可取消。')+
+    line('C','<strong>自动取牌</strong>　选列后点空槽存一张。取牌时点道具区任意位置，再点目标列，自动取出同类牌。放到空列时优先取点中的牌。')+
+    line('back','<strong>翻问号才算一步</strong>　移走上方的牌会自动翻开一张。点「明牌」可随时看全部图案，蓝底牌仍需逐张解锁。')+
+    line('F','<strong>逐步撤回</strong>　每点一次退一步，每局可连续退最多 5 步。期间的搬牌一并还原，翻过的图案保留。继续搬牌即结束这轮撤回。')+
     line('X','<strong>炸弹也要收好</strong>　炸弹不会爆炸。露出它不计步，移走它翻开底牌才计一步。')+
-    '<p class="note">再点原列或按 Esc 取消。按 ⌘ Z 或 Ctrl Z 选择撤回步数。重玩会重置撤回机会，刷新即开新局。</p>');
+    '<p class="note">按 Esc 取消选择。按 ⌘ Z 或 Ctrl Z 撤回一步。重玩会恢复撤回机会，刷新即开新局。</p>');
 }
 
 function settings() {
@@ -193,6 +201,7 @@ function settings() {
 }
 
 $('undo').onclick = undo;
+$('reveal').onclick = toggleReveal;
 $('restart').onclick = () => start('restart');
 $('new').onclick = () => start('new');
 $('help').onclick = help;

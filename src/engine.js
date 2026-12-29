@@ -9,7 +9,8 @@ const Engine = (() => {
     return {
       initial: initial.slice(), kind,
       state: {cols: initial.slice(), slots: Array(SLOTS).fill(null), steps: 0},
-      history: [], undoUsed: false
+      history: [], undoUsed: false,
+      seen: Array(COLUMNS).fill(HEIGHT), revealAll: false
     };
   }
 
@@ -32,6 +33,21 @@ const Engine = (() => {
         state.slots.length !== SLOTS || state.slots.some(card => card !== null)) return false;
     const full = state.cols.filter(complete);
     return full.length === COLUMNS - 1 && new Set(full).size === COLUMNS - 1;
+  }
+
+  // # 首次选牌和换选都只看列顶或暂存槽的明牌。同类牌和空位留给搬牌判断。
+  function canSelect(state, pos, selected = null) {
+    if (!run(state, pos) || won(state)) return false;
+    return selected === null || (isPosition(selected) && top(state, pos) !== top(state, selected));
+  }
+
+  // # 从道具区取牌，按目标列顶自动匹配。空列按点选的槽取，同类有多张时优先用点中的一张。
+  function sourceFor(state, selected, to) {
+    if (!isPosition(selected) || selected < COLUMNS || !isPosition(to) || to >= COLUMNS) return selected;
+    const card = top(state,to);
+    if (!card || top(state,selected) === card) return selected;
+    const slot = state.slots.indexOf(card);
+    return slot < 0 ? selected : COLUMNS + slot;
   }
 
   const reject = reason => ({ok: false, reason, count: 0, card: null});
@@ -71,14 +87,17 @@ const Engine = (() => {
       // # 先搬完本次选定的牌，再仅翻开新的顶牌。已露出的炸弹也按普通明牌处理。
       flipped = left.length > 0 && !faceUp(left[0]);
       cols[from] = flipped ? left[0].toUpperCase() + left.slice(1) : left;
+      // # 暗牌从未离开原位，按离列底的高度记住翻过的最深一格，独立于撤回快照。
+      if (flipped) game.seen[from] = Math.min(game.seen[from],left.length);
     } else {
       slots[from - COLUMNS] = null;
     }
     if (to < COLUMNS) cols[to] = card.repeat(count) + cols[to];
     else slots[to - COLUMNS] = card;
 
-    // # 仅在本局还有撤回机会时保存最近五次翻牌前的局面。用完后仍正常计步。
-    if (flipped && !game.undoUsed) {
+    // # 首次回退后，只要真正搬了牌，本局的撤回就结束。换选和无效操作不会走到这里。
+    if (game.undoUsed) game.history.length = 0;
+    else if (flipped) {
       game.history.push(before);
       if (game.history.length > HISTORY) game.history.shift();
     }
@@ -86,12 +105,10 @@ const Engine = (() => {
     return {...action, flipped};
   }
 
-  // # 一次还原到指定翻牌前。机会独立于棋盘快照，退回到开局也不会补发。
+  // # 每次只退到上一次翻牌前，可连续按到最近五次的快照用完。
   function undo(game, depth = 1) {
-    if (game.undoUsed || !Number.isInteger(depth) || depth < 1 ||
-        depth > HISTORY || depth > game.history.length) return false;
-    game.state = game.history[game.history.length-depth];
-    game.history.length = 0;
+    if (depth !== 1 || !game.history.length) return false;
+    game.state = game.history.pop();
     game.undoUsed = true;
     return true;
   }
@@ -106,7 +123,7 @@ const Engine = (() => {
     return false;
   }
 
-  return {create, run, complete, won, plan, move, undo, hasMove};
+  return {create, run, complete, won, canSelect, sourceFor, plan, move, undo, hasMove};
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Engine;

@@ -22,9 +22,9 @@ function bindBoard({preview, restore, play, dialog}) {
       return;
     }
     if (!direct || !e.isPrimary || e.button!==0 || dialog.open) return;
-    const button = e.target.closest('.place');
+    const button = e.target.closest('.place,#tray');
     if (!button) return;
-    const i = Number(button.dataset.pos);
+    const i = button.id==='tray' ? 18 : Number(button.dataset.pos);
     held = {id:e.pointerId,button,i,x:e.clientX,y:e.clientY};
     button.classList.add('pressing');
     preview(i);
@@ -45,8 +45,11 @@ function bindBoard({preview, restore, play, dialog}) {
   });
   window.addEventListener('blur',cancel);
   document.addEventListener('visibilitychange',cancel);
-  View.positions.forEach((button,i)=>{
+  // # 槽位之间的木框、标题和图案也能启动自动取牌。槽位本身只结算一次。
+  [...View.positions,document.getElementById('tray')].forEach((button,i)=>{
     button.addEventListener('click',e=>{
+      // # 放牌会替换槽内图标，冒泡时必须依据原始路径，避免把落牌当成第二次点道具区。
+      if (i===18 && e.composedPath().some(node=>node.classList?.contains('place'))) return;
       // # 保留鼠标、键盘、辅助技术触发的原生点击，不设全局去抖时间。
       if (e.detail!==0 && (direct || isTouch(e))) return;
       cancel();

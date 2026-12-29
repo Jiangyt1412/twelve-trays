@@ -56,19 +56,27 @@ async function check(page, game, label, selected = null) {
     return {
       cols: Array.from({length:12}, (_, i) => [...at(i).querySelectorAll('.cell')].slice(0,12)
         .map(c => c.classList.contains('empty') ? '-' :
-          c.classList.contains('back') ? '?' : c.dataset.card || '!').join('')),
+          c.classList.contains('back') ? '?' : c.classList.contains('known') ? c.dataset.card.toLowerCase() : c.dataset.card || '!').join('')),
+      reveal: document.getElementById('reveal').getAttribute('aria-pressed'),
       slots: Array.from({length:6}, (_, i) => at(i+12).querySelector('[data-card]')?.dataset.card || null),
       selected: [...document.querySelectorAll('.place.selected')].map(el => Number(el.dataset.pos)),
+      picked: [...document.querySelectorAll('.picked')].map(el => Number(el.closest('.place').dataset.pos)),
+      targets: [...document.querySelectorAll('.place.target')].map(el => Number(el.dataset.pos)),
       steps: read('steps'), left: read('left'), completed: read('completed'),
       disabled: document.getElementById('undo').disabled
     };
   });
   const {state, history} = game;
   assert.deepEqual(actual, {
-    cols: state.cols.map(col => col.replace(/[a-z]/g, '?').padStart(12,'-')),
+    cols: state.cols.map((col,i)=>Array.from(col,(c,j)=>
+      /[a-z]/.test(c) && !game.revealAll && col.length-j<game.seen[i] ? '?' : c).join('').padStart(12,'-')),
+    reveal: String(game.revealAll),
     slots: state.slots, selected: selected === null ? [] : [selected],
-    steps: state.steps, left: game.undoUsed ? 0 : 1, completed: state.cols.filter(Engine.complete).length,
-    disabled: game.undoUsed || !history.length
+    picked: selected === null ? [] : Array(Engine.run(state,selected)).fill(selected),
+    targets: selected === null ? [] : Array.from({length:18},(_,i)=>i).filter(i=>
+      Engine.plan(state,Engine.sourceFor(state,selected,i),i).ok),
+    steps: state.steps, left: history.length, completed: state.cols.filter(Engine.complete).length,
+    disabled: !history.length
   }, label);
 }
 
@@ -93,6 +101,16 @@ async function gestures(page, game) {
   await point(5,'pointerdown');
   await point(5,'pointerup',{clientX:125});
   await check(page, game, '轻微抖动仍能选中',5);
+  // # 不同图案按下即预览，滑出或系统取消应完整恢复原选择及绿色落点。
+  await point(2,'pointerdown');
+  await check(page, game, '按下奶酪预览换选',2);
+  await point(2,'pointermove',{clientX:150});
+  await point(2,'pointerup',{clientX:150});
+  await check(page, game, '滑开后仍选中原来的牛奶',5);
+  await point(1,'pointerdown');
+  await check(page, game, '预览小羊的合法落点',1);
+  await point(1,'pointercancel');
+  await check(page, game, '取消后恢复牛奶的合法落点',5);
   await point(11,'pointerdown');
   await check(page, game, '按住目标未释放时不执行搬运',5);
   await point(11,'pointermove',{clientX:170});
@@ -122,23 +140,60 @@ async function exercise(page) {
   await check(page, game, '同列取消');
   await tap(17);
   await check(page, game, '空槽不能取牌');
+  // # 参考局第一列小草、第三列奶酪。直接换选后应暂存奶酪，不应移动小草。
   await tap(0);
-  await tap(1);
-  await check(page, game, '异类不能叠放', 0);
+  await tap(2);
+  await check(page, game, '小草直接改选奶酪，只有奶酪高亮', 2);
+  assert(await page.locator('#toast').isHidden(), '换选不提示无法叠放');
+  if (process.env.TOUCH_SHOT) {
+    await page.screenshot({path:process.env.TOUCH_SHOT+'-cheese-'+page.viewportSize().width+'.png'});
+  }
   await tap(17);
-  assert(Engine.move(game, 0, 17).ok);
-  await check(page, game, '点空槽只存入一张并清除选中');
+  assert(Engine.move(game, 2, 17).ok);
+  assert.equal(game.state.slots[5],'C');
+  await check(page, game, '点空槽只存入一张奶酪并清除选中');
+  for (const pos of [0,17,1,17]) {
+    await tap(pos);
+    await check(page, game, '棋盘和暂存区之间直接换选',pos);
+  }
+  await tap(17);
+  await check(page, game, '再次点击同一槽取消选中');
   await tapControl(page, '#undo');
-  assert.equal(await page.locator('[data-depth]').count(),1);
-  await tapControl(page, '#cancelUndo');
-  await check(page, game, '取消不消耗机会');
-  await tapControl(page, '#undo');
-  await tapControl(page, '#confirmUndo');
   assert(Engine.undo(game));
-  await check(page, game, '退回开局后机会已用完');
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  await check(page, game, '退回开局后仍显示刚看到的草莓');
+  await tapControl(page, '#reveal');
+  game.revealAll = true;
+  await check(page,game,'开关明牌不会搬牌或改计数');
+  await tapControl(page, '#reveal');
+  game.revealAll = false;
+  await check(page,game,'关闭明牌仍保留撤回前翻出的草莓');
   await tap(0);
   await tap(17);
   assert(Engine.move(game,0,17).flipped);
+  await tapControl(page,'#reveal');
+  game.revealAll=true;
+  await tap(1);
+  await tap(16);
+  assert(Engine.move(game,1,16).flipped);
+  assert.equal(await page.locator('.flipBack').count(),0,'明牌模式解锁时不闪回问号');
+  await check(page,game,'明牌时正常翻牌计步');
+  await tapControl(page,'#reveal');
+  game.revealAll=false;
+  await tap(17);
+  await tap(16);
+  await check(page, game, '两个有牌的槽位间从小草改选小羊',16);
+  await tap(17);
+  await check(page,game,'点小草同样可以把小羊放回第七列',17);
+  await tap(6);
+  assert(Engine.move(game,16,6).ok);
+  await check(page, game, '根据第七列自动选出小羊，小草留在原处');
+  await tapControl(page, '#trayPick');
+  await check(page,game,'点道具区标题也能取牌',17);
+  await tap(17);
+  await tap(12);
+  await check(page,game,'空槽可启动自动取牌',17);
+  await tap(17);
   await tapControl(page, '#undo');
   assert.equal(await page.locator('dialog[open]').count(),0);
   await check(page, game, '再次翻牌不补发机会');
@@ -164,21 +219,31 @@ async function exercise(page) {
     await tapControl(page,'dialog[open] #view');
     await check(page, game, '查看完成棋盘');
   }
-  // # 同一面板内调整步数只改变预览，确认后一次回退五次翻牌。
-  await tapControl(page, '#undo');
-  assert.equal(await page.locator('[data-depth]').count(),5);
-  for (const n of [5,2,5]) {
-    await tapControl(page, '[data-depth="'+n+'"]');
-    assert.equal(await page.locator('[aria-pressed="true"][data-depth]').getAttribute('data-depth'),String(n));
-    assert.equal(Number(await page.locator('#targetSteps').textContent()),game.state.steps-n);
-    await check(page,game,'预览不改变棋局');
+  // # 逐步验证每一格已见牌。选牌和查看明牌不打断连退，松手后不出现选择面板。
+  for (let n=1;n<=5;n++) {
+    await tapControl(page,'#undo');
+    assert(Engine.undo(game));
+    assert.equal(await page.locator('dialog[open]').count(),0);
+    await check(page,game,'连续第 '+n+' 次撤回');
+    if (n===2) {
+      await tapControl(page,'#reveal');
+      game.revealAll=true;
+      await check(page,game,'撤回中也能显示全部牌');
+      if (process.env.TOUCH_SHOT) {
+        await page.waitForSelector('#toast',{state:'hidden'});
+        await page.screenshot({path:process.env.TOUCH_SHOT+'-show-'+page.viewportSize().width+'.png'});
+      }
+      await tapControl(page,'#reveal');
+      game.revealAll=false;
+      await check(page,game,'查看后可继续撤回');
+    }
   }
+  await tapControl(page,'#undo');
+  await check(page,game,'第六次撤回无效');
   if (process.env.TOUCH_SHOT) {
+    await page.waitForSelector('#toast',{state:'hidden'});
     await page.screenshot({path:process.env.TOUCH_SHOT+'-undo-'+page.viewportSize().width+'.png'});
   }
-  await tapControl(page, '#confirmUndo');
-  assert(Engine.undo(game,5));
-  await check(page, game, '一次撤回 5 步，用完机会');
   assert.equal(game.history.length,0);
   assert.equal(await page.evaluate(els=>els.filter(el=>el.isConnected).length,before),144,'连续操作后原有牌格依旧复用');
   assert.equal(await page.locator('.flying,.flipBack,.pressing').count(),0,'撤回后清除剩余动画');
@@ -208,7 +273,7 @@ async function run(browser, width, height) {
     if (live) assert(response?.ok(),'线上状态码 ' + response?.status());
     await exercise(page);
     assert.deepEqual(errors, [], '不得出现脚本异常、控制台错误或请求失败');
-    console.log('通过', width+'×'+height, '触摸选中、取消、暂存、用后锁定、重玩、连续搬运 '+count+' 次、一次撤回 5 步');
+    console.log('通过', width+'×'+height, '直接换选、自动取牌、明牌、滑开恢复、重玩、连续搬运 '+count+' 次、逐步连退 5 次');
   } finally {
     await context.close();
   }

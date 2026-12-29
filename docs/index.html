@@ -45,6 +45,7 @@ nav button,.btn,.stats{
   font-weight:750;
 }
 nav button:not(:disabled):active,.btn:active{transform:translateY(2px);box-shadow:inset 0 2px #0001}
+nav button:not(.square){padding-inline:.7em}
 button.green{background:linear-gradient(#7eb477,#639c63);color:white;border-color:#426d47;text-shadow:0 1px #2e623c;box-shadow:inset 0 2px #b5dca3,inset 0 -2px #579057,0 calc(.35 * var(--u)) #416b43,0 calc(.56 * var(--u)) calc(.45 * var(--u)) #74542927}
 .square{width:calc(5.5 * var(--u));padding:0;border-radius:50%}
 .icon{width:1.24em;height:1.24em;display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.35;flex:none}
@@ -92,10 +93,17 @@ button.green{background:linear-gradient(#7eb477,#639c63);color:white;border-colo
   box-shadow:inset 0 calc(.25 * var(--u)) #e4f4f6,inset 0 calc(-.35 * var(--u)) #83adc7,0 calc(.17 * var(--u)) #516e85;
 }
 .back svg{height:95%}
+/* # 蓝底保留未解锁的含义。已知牌显示图案，不能随上面的同类牌提前搬走。 */
+.cell.known{background:linear-gradient(#e1f4fa,#b5d8eb);border-color:#59829c;box-shadow:inset 0 2px #f1fcff,inset 0 -2px #96bed9,0 calc(.17 * var(--u)) #516e85}
+.cell.known svg{width:84%;height:84%;top:6%}
 aside.wood{margin-top:calc(8 * var(--u));padding:calc(var(--u)*1.18);display:grid;grid-template-rows:calc(5.5 * var(--u)) 1fr;gap:calc(1.55 * var(--u));min-height:0}
 .mascot{width:93%;height:calc(10.7 * var(--u));position:absolute;left:3.5%;bottom:calc(100% - var(--u)*2.5)}
 aside h2{border-radius:var(--r);box-shadow:inset 0 .2vh #9ec68b,0 .23vh #ffe3ae;border:var(--d) solid #52784a;background:#739e65;color:#fffeea;font-size:1.19em;letter-spacing:.06em;display:grid;place-items:center;text-shadow:0 .15vh #3d6938;position:relative}
 #slots{grid-template-rows:repeat(6,minmax(0,1fr));gap:calc(1.29 * var(--u));padding-bottom:calc(.5 * var(--u))}
+#trayPick{width:100%;height:100%;font-weight:inherit;text-shadow:inherit;border-radius:inherit}
+#tray{touch-action:manipulation;cursor:pointer}
+#tray.taking h2{color:#35592c;background:#c5ed9f;text-shadow:none}
+#tray.taking .slot .tile:not(.picked){border-color:#4f8556;box-shadow:0 0 0 calc(.22 * var(--u)) #cff499}
 .slot{display:grid;grid-template:100% / 100%}
 .slotWell{border-radius:calc(1.4 * var(--r));background:#fae4b7;border:var(--d) solid #b78350;box-shadow:inset 0 calc(.4*var(--u)) calc(.5 * var(--u)) #a7703947,0 .22vh #ffdfa3;width:100%;height:100%;position:relative;display:grid;place-items:center}
 .slotWell:before{content:'';position:absolute;inset:7%;border:calc(.24 * var(--u)) dashed #d7ac70;border-radius:var(--r)}
@@ -126,18 +134,6 @@ dialog strong{color:#47784e}
 .actions{gap:.75em;margin-top:1.5em;flex-wrap:wrap}
 .actions button{flex:auto}
 .btn{font-weight:650;padding:.52em .84em;border-radius:13px;min-height:2.9em}
-/* # 步数选择和确认分开，触摸可随时改选。预览只显示翻牌计数。 */
-.depths{display:flex;gap:clamp(6px,1.5vw,12px);margin:1.25em 0 1.15em}
-.depths .btn{flex:1 1 0;padding:.45em 0;min-height:46px;font-weight:750}
-.depths .btn[aria-pressed=true]{background:#e2f1c8;border-color:#47784e;color:#315e38;box-shadow:inset 0 0 0 1px #47784e,0 3px #47784e}
-.rewind{display:flex;align-items:center;justify-content:center;gap:.62em;border-radius:14px;background:#f7eed5;padding:.65em .5em}
-.rewind b,.rewind strong{font:800 1.4em/1.2 ui-rounded,system-ui,sans-serif}
-.rewind span{font-size:1.3em;color:#876038}
-#confirmUndo{flex-grow:2}
-@media(max-width:385px){
-  dialog:has(.depths){padding-inline:1em}
-  .depths .btn{min-width:0}
-}
 .row{justify-content:space-between;gap:1em}
 .row+.row{margin-top:1em}
 label.row{cursor:pointer}
@@ -202,9 +198,15 @@ aside.wood{grid-template-columns:minmax(0,1fr);grid-template-rows:calc(5.5 * var
   h1{width:89%}
   .stats{justify-self:end}
   nav{grid-column:1/-1;justify-content:space-between}
-  nav button:not(.square){padding-inline:1.1em}
+  nav button:not(.square){padding-inline:.88em}
   .number{font-size:max(16px,2.32 * var(--u))}
   .back svg{width:108%}
+}
+@media (min-width:751px) and (max-width:1050px) and (min-aspect-ratio:6/5){
+  header{gap:.7%}
+  nav{gap:.52em}
+  nav button:not(.square){padding-inline:.6em}
+  .stats{gap:.5em;padding-inline:.72em}
 }</style>
 </head>
 <body>
@@ -385,6 +387,7 @@ aside.wood{grid-template-columns:minmax(0,1fr);grid-template-rows:calc(5.5 * var
 </svg>
 <svg width="0" height="0" class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <defs>
+    <symbol id="ic-eye" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
     <symbol id="ic-undo" viewBox="0 0 24 24"><path d="M9 4 3 10 9 16M3 10H14Q21 10 21 16Q21 21 15 21H11"/></symbol>
     <symbol id="ic-replay" viewBox="0 0 24 24"><path d="M3 4V10H9M3 10A9 9 0 1 1 5 18"/></symbol>
     <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 4V20M4 12H20"/></symbol>
@@ -429,7 +432,8 @@ aside.wood{grid-template-columns:minmax(0,1fr);grid-template-rows:calc(5.5 * var
       <span><svg class="icon"><use href="#ic-flag"/></svg>完成 <b id="completed">0</b><small>/11</small></span>
     </div>
     <nav aria-label="游戏操作">
-      <button id="undo" title="每局可撤回一次，最多 5 步" aria-haspopup="dialog" disabled><svg class="icon"><use href="#ic-undo"/></svg>撤回<span id="left">1</span></button>
+      <button id="undo" title="每点一次退一步，每局可连续退最多 5 步" disabled><svg class="icon"><use href="#ic-undo"/></svg>撤回<span id="left">0</span></button>
+      <button id="reveal" aria-pressed="false" title="显示全部问号牌的图案"><svg class="icon"><use href="#ic-eye"/></svg>明牌</button>
       <button id="restart" title="重玩本局"><svg class="icon"><use href="#ic-replay"/></svg>重玩本局</button>
       <button id="new" class="green"><svg class="icon"><use href="#ic-plus"/></svg>新一局</button>
       <button id="help"><svg class="icon"><use href="#ic-help"/></svg>玩法</button>
@@ -443,14 +447,14 @@ aside.wood{grid-template-columns:minmax(0,1fr);grid-template-rows:calc(5.5 * var
       <div class="stud" aria-hidden="true"></div><div class="stud" aria-hidden="true"></div>
       <div id="columns"></div>
     </section>
-    <aside class="wood" aria-label="道具区，六个暂存槽">
+    <aside class="wood" id="tray" aria-label="道具区，六个暂存槽">
       <svg class="mascot" viewBox="0 0 104 68" aria-hidden="true">
         <path d="M24 65Q14 36 52 38Q90 36 80 65" fill="#fffbea" stroke="#624832" stroke-width="3"/>
         <use href="#sheep" transform="translate(21 0) rotate(-6 24 30) scale(1.32)"/>
         <path d="M23 55C18 46 34 43 36 54Q36 62 30 61Q25 62 23 55M68 55C67 45 80 45 81 54Q80 62 75 61Q69 62 68 55" fill="#805b46" stroke="#583e2c" stroke-width="3"/>
         <path d="M12 19L14 25L20 27L14 29L12 35L10 29L4 27L10 25ZM87 2L89 9L96 11L89 13L87 20L85 13L78 11L85 9Z" fill="#ffe075" stroke="#cb8c32" stroke-width="1.7"/>
       </svg>
-      <h2>道具区</h2>
+      <h2><button id="trayPick" title="点道具区，再点目标列，自动取出同类牌">道具区</button></h2>
       <div id="slots"></div>
     </aside>
   </div>
@@ -472,7 +476,8 @@ const Engine = (() => {
     return {
       initial: initial.slice(), kind,
       state: {cols: initial.slice(), slots: Array(SLOTS).fill(null), steps: 0},
-      history: [], undoUsed: false
+      history: [], undoUsed: false,
+      seen: Array(COLUMNS).fill(HEIGHT), revealAll: false
     };
   }
 
@@ -495,6 +500,21 @@ const Engine = (() => {
         state.slots.length !== SLOTS || state.slots.some(card => card !== null)) return false;
     const full = state.cols.filter(complete);
     return full.length === COLUMNS - 1 && new Set(full).size === COLUMNS - 1;
+  }
+
+  // # 首次选牌和换选都只看列顶或暂存槽的明牌。同类牌和空位留给搬牌判断。
+  function canSelect(state, pos, selected = null) {
+    if (!run(state, pos) || won(state)) return false;
+    return selected === null || (isPosition(selected) && top(state, pos) !== top(state, selected));
+  }
+
+  // # 从道具区取牌，按目标列顶自动匹配。空列按点选的槽取，同类有多张时优先用点中的一张。
+  function sourceFor(state, selected, to) {
+    if (!isPosition(selected) || selected < COLUMNS || !isPosition(to) || to >= COLUMNS) return selected;
+    const card = top(state,to);
+    if (!card || top(state,selected) === card) return selected;
+    const slot = state.slots.indexOf(card);
+    return slot < 0 ? selected : COLUMNS + slot;
   }
 
   const reject = reason => ({ok: false, reason, count: 0, card: null});
@@ -534,14 +554,17 @@ const Engine = (() => {
       // # 先搬完本次选定的牌，再仅翻开新的顶牌。已露出的炸弹也按普通明牌处理。
       flipped = left.length > 0 && !faceUp(left[0]);
       cols[from] = flipped ? left[0].toUpperCase() + left.slice(1) : left;
+      // # 暗牌从未离开原位，按离列底的高度记住翻过的最深一格，独立于撤回快照。
+      if (flipped) game.seen[from] = Math.min(game.seen[from],left.length);
     } else {
       slots[from - COLUMNS] = null;
     }
     if (to < COLUMNS) cols[to] = card.repeat(count) + cols[to];
     else slots[to - COLUMNS] = card;
 
-    // # 仅在本局还有撤回机会时保存最近五次翻牌前的局面。用完后仍正常计步。
-    if (flipped && !game.undoUsed) {
+    // # 首次回退后，只要真正搬了牌，本局的撤回就结束。换选和无效操作不会走到这里。
+    if (game.undoUsed) game.history.length = 0;
+    else if (flipped) {
       game.history.push(before);
       if (game.history.length > HISTORY) game.history.shift();
     }
@@ -549,12 +572,10 @@ const Engine = (() => {
     return {...action, flipped};
   }
 
-  // # 一次还原到指定翻牌前。机会独立于棋盘快照，退回到开局也不会补发。
+  // # 每次只退到上一次翻牌前，可连续按到最近五次的快照用完。
   function undo(game, depth = 1) {
-    if (game.undoUsed || !Number.isInteger(depth) || depth < 1 ||
-        depth > HISTORY || depth > game.history.length) return false;
-    game.state = game.history[game.history.length-depth];
-    game.history.length = 0;
+    if (depth !== 1 || !game.history.length) return false;
+    game.state = game.history.pop();
     game.undoUsed = true;
     return true;
   }
@@ -569,7 +590,7 @@ const Engine = (() => {
     return false;
   }
 
-  return {create, run, complete, won, plan, move, undo, hasMove};
+  return {create, run, complete, won, canSelect, sourceFor, plan, move, undo, hasMove};
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Engine;
@@ -705,7 +726,7 @@ const Sound = (() => {
     undo: () => cue('tap',0.83,0.7)
   };
 })();
-// # 保留固定牌格，选中和落点预览只改变相关样式。暗牌内容不会写到 DOM 中。
+// # 保留固定牌格。只有开了明牌或已翻过的位置才会给未解锁的牌绘制图案。
 const View = (() => {
   const names = {A:'小草',B:'小羊',C:'奶酪',D:'草莓',E:'南瓜',F:'牛奶',G:'薯条',H:'大葱',I:'葡萄',J:'蓝莓',X:'炸弹'};
   const byId = id => document.getElementById(id);
@@ -750,29 +771,35 @@ const View = (() => {
       cell.setAttribute('aria-label','暗牌');
       cell.innerHTML = image('back');
     } else {
-      cell.className = 'cell tile';
-      cell.title = names[card];
-      cell.dataset.card = card;
-      cell.innerHTML = image(card);
+      const id = card.toUpperCase();
+      const known = id!==card;
+      cell.className = known?'cell tile known':'cell tile';
+      cell.title = names[id]+(known?'，尚未解锁':'');
+      cell.dataset.card = id;
+      cell.innerHTML = image(id);
     }
   }
 
   // # 相同牌面沿用已有 SVG。纯点选时连牌面也无需重绘。
-  function drawPlace(state,selected,p,i) {
+  function drawPlace(game,selected,p,i) {
+    const {state} = game;
     const slot = i>=12, chosen = selected===i;
-    const count = selected===null ? 0 : Engine.plan(state,selected,i).count;
+    const source = Engine.sourceFor(state,selected,i);
+    const count = selected===null ? 0 : Engine.plan(state,source,i).count;
     const cards = slot ? state.slots[i-12] || '' : state.cols[i];
-    if (p.cards===cards && p.chosen===chosen && p.count===count) return;
+    const depth = slot || game.revealAll ? 0 : game.seen[i];
+    const changed = p.cards!==cards || p.depth!==depth;
+    if (!changed && p.chosen===chosen && p.count===count) return;
     const {el,cells,number,preview} = p;
     const run = Engine.run(state,i);
     const finished = !slot && Engine.complete(cards);
     const offset = slot?0:12-cards.length;
     preview.remove();
-    if (p.cards!==cards) {
+    if (changed) {
       if (number && p.finished!==finished) number.innerHTML = (i+1)+(finished?icon('check'):'');
       for (let j=0;j<cells.length;j++) {
         const raw = cards[j-offset];
-        const visible = !raw?'':names[raw]?raw:'?';
+        const visible = !raw ? '' : (names[raw] || cells.length-j>=depth) ? raw : '?';
         if (p.faces[j]!==visible) {
           face(cells[j],visible,slot);
           p.faces[j] = visible;
@@ -801,7 +828,7 @@ const View = (() => {
     if (count) word += '，可移入 '+count+' 张';
     el.setAttribute('aria-label',word);
     el.setAttribute('aria-pressed',String(chosen));
-    Object.assign(p,{cards,chosen,count,finished,offset});
+    Object.assign(p,{cards,chosen,count,finished,offset,depth});
   }
 
   let lastState;
@@ -810,29 +837,41 @@ const View = (() => {
     if (lastState!==state) {
       byId('steps').textContent = state.steps;
       byId('completed').textContent = state.cols.filter(Engine.complete).length;
-      // # 徽标只表示剩余机会。可选的翻牌步数在确认框里显示。
       const undo = byId('undo');
-      const hint = game.undoUsed ? '本局撤回机会已用完' :
-        history.length ? '本局剩 1 次，可退回最多 '+history.length+' 步（Ctrl / ⌘ + Z）' :
-        '本局剩 1 次，翻开问号后可使用';
+      const hint = history.length ? '每次退 1 步，还能连退 '+history.length+' 步。继续搬牌后结束撤回（Ctrl / ⌘ + Z）' :
+        game.undoUsed ? '本局撤回已结束' : '翻开问号后可撤回，每局可连续退最多 5 步';
       undo.disabled = !history.length;
-      byId('left').textContent = game.undoUsed ? '0' : '1';
+      byId('left').textContent = history.length;
       undo.title = hint;
       undo.setAttribute('aria-label','撤回，'+hint);
       lastState = state;
     }
-    places.forEach((p,i)=>drawPlace(state,selected,p,i));
+    const reveal = byId('reveal');
+    if (reveal.getAttribute('aria-pressed')!==String(game.revealAll)) {
+      reveal.setAttribute('aria-pressed',String(game.revealAll));
+      reveal.classList.toggle('green',game.revealAll);
+      reveal.title = game.revealAll?'关闭明牌，保留已翻过的图案':'显示全部问号牌的图案';
+    }
+    byId('tray').classList.toggle('taking',selected>=12);
+    places.forEach((p,i)=>drawPlace(game,selected,p,i));
   }
 
   // # 动画只影响显示。后续输入可随时结束当前动画，立即使用已经结算的棋盘。
   let clearMotion = null;
   const finishMotion = () => clearMotion?.();
-  const startRects = (from,count) => front(from,count).map(el=>el.getBoundingClientRect());
-  function animate(from,to,result,rects,touch) {
+  // # 已经看过的图案在解锁时保持可见，避免闪回问号。
+  function startRects(from,count) {
+    const p = places[from];
+    return {
+      rects:front(from,count).map(el=>el.getBoundingClientRect()),
+      wasKnown:p.cells[p.offset+count]?.classList.contains('known')
+    };
+  }
+  function animate(from,to,result,{rects,wasKnown},touch) {
     const {count,flipped} = result;
     const landing = front(to,count);
     const ends = landing.map(el=>el.getBoundingClientRect());
-    const flip = flipped ? front(from,1)[0] : null;
+    const flip = flipped && !wasKnown ? front(from,1)[0] : null;
     const motions = [];
     let back;
     const badge = document.createElement('strong');
@@ -904,9 +943,9 @@ function bindBoard({preview, restore, play, dialog}) {
       return;
     }
     if (!direct || !e.isPrimary || e.button!==0 || dialog.open) return;
-    const button = e.target.closest('.place');
+    const button = e.target.closest('.place,#tray');
     if (!button) return;
-    const i = Number(button.dataset.pos);
+    const i = button.id==='tray' ? 18 : Number(button.dataset.pos);
     held = {id:e.pointerId,button,i,x:e.clientX,y:e.clientY};
     button.classList.add('pressing');
     preview(i);
@@ -927,8 +966,11 @@ function bindBoard({preview, restore, play, dialog}) {
   });
   window.addEventListener('blur',cancel);
   document.addEventListener('visibilitychange',cancel);
-  View.positions.forEach((button,i)=>{
+  // # 槽位之间的木框、标题和图案也能启动自动取牌。槽位本身只结算一次。
+  [...View.positions,document.getElementById('tray')].forEach((button,i)=>{
     button.addEventListener('click',e=>{
+      // # 放牌会替换槽内图标，冒泡时必须依据原始路径，避免把落牌当成第二次点道具区。
+      if (i===18 && e.composedPath().some(node=>node.classList?.contains('place'))) return;
       // # 保留鼠标、键盘、辅助技术触发的原生点击，不设全局去抖时间。
       if (e.detail!==0 && (direct || isTouch(e))) return;
       cancel();
@@ -976,18 +1018,33 @@ function clear() {
   toast('');
 }
 
-// # 先检查落点，再一次性完成搬运。只有翻开了问号，规则引擎才会增加步数和可撤回次数。
+// # 点槽或道具区任意位置进入取牌状态。先按目标匹配暂存牌，再决定是否换选。
+function intent(i) {
+  const {state} = game;
+  if (selected===i) return {pick:null};
+  if (i>=12) {
+    if (state.slots[i-12]) return {pick:i};
+    if (i===18 || selected===null || selected>=12) {
+      const first = state.slots.findIndex(Boolean);
+      if (first<0) return {error:'道具区暂时没有牌'};
+      return {pick:selected>=12 ? selected : first+12};
+    }
+  }
+  const from = Engine.sourceFor(state,selected,i);
+  if (Engine.canSelect(state,i,from)) return {pick:i};
+  if (selected===null) return {error:'请先选择有牌的列'};
+  return {from};
+}
+
 function play(i,touch) {
   if (dialog.open) return;
   View.finishMotion();
   if (Engine.won(game.state)) return outcome();
   toast('');
-  if (selected===i) return select(null);
-  if (selected===null) {
-    if (!Engine.run(game.state,i)) return toast(i<12?'请先选择有牌的列':'请先选择要暂存的牌');
-    return select(i);
-  }
-  const from = selected;
+  const action = intent(i);
+  if (action.error) return toast(action.error);
+  if ('pick' in action) return select(action.pick);
+  const {from} = action;
   const plan = Engine.plan(game.state,from,i);
   if (!plan.ok) return toast(plan.reason);
   const motion = !quiet && !reduced.matches && !!Element.prototype.animate;
@@ -1016,9 +1073,10 @@ const cancelTouch = bindBoard({
   play,dialog,restore:draw,
   preview(i) {
     View.finishMotion();
-    if (selected===null && Engine.run(game.state,i) && !Engine.won(game.state)) {
-      View.draw(game,i);
-    }
+    // # 按住新图案时预览落点，松手才换选。滑开时仍可恢复原先选择。
+    if (Engine.won(game.state)) return;
+    const {pick} = intent(i);
+    if (Number.isInteger(pick)) View.draw(game,pick);
   }
 });
 function closeDialog() { if (dialog.open) dialog.close(); }
@@ -1033,37 +1091,26 @@ function show(title,content) {
 
 const button = (id,label,primary=false) => '<button id="'+id+'" class="btn'+(primary?' green':'')+'">'+label+'</button>';
 
-// # 按钮、快捷键和无路提示共用同一个入口。预选步数和关闭弹窗均不消耗机会。
+// # 每次触发只还原一次翻牌，不打开步数选择框，不受搬牌动画影响。
 function undo() {
   if (!game.history.length) return;
-  let depth = game.history.length;
-  const choices = game.history.map((_,i) =>
-    '<button class="btn" data-depth="'+(i+1)+'">'+(i+1)+' 步</button>').join('');
-  show('撤回几步？',
-    '<p>每局只能撤回 <strong>1 次</strong>，最多 <strong>5 步</strong>。只计算翻开的问号，期间的搬牌和暂存也会一起还原。</p>'+
-    '<div class="depths" role="group" aria-label="选择撤回步数">'+choices+'</div>'+
-    '<div class="rewind" aria-live="polite">'+View.icon('steps')+'翻牌数 <b>'+game.state.steps+'</b>'+
-    '<span aria-label="回到">→</span><strong id="targetSteps"></strong></div>'+
-    '<div class="actions">'+button('cancelUndo','取消')+button('confirmUndo','确认撤回',true)+'</div>');
-  const options = dialog.querySelectorAll('[data-depth]');
-  function choose(n) {
-    depth = n;
-    for (const option of options) {
-      option.setAttribute('aria-pressed',String(Number(option.dataset.depth)===depth));
-    }
-    $('targetSteps').textContent = game.state.steps-depth;
-    $('confirmUndo').textContent = '确认撤回 '+depth+' 步';
-  }
-  for (const option of options) option.onclick = () => choose(Number(option.dataset.depth));
-  choose(depth);
-  $('cancelUndo').onclick = closeDialog;
-  $('confirmUndo').onclick = () => {
-    if (!dialog.open || !Engine.undo(game,depth)) return;
-    closeDialog();
-    draw();
-    Sound.undo();
-    toast('已撤回 '+depth+' 步，本局撤回机会已用完');
-  };
+  clear();
+  if (!Engine.undo(game)) return;
+  closeDialog();
+  draw();
+  Sound.undo();
+  const left = game.history.length;
+  toast(left?'已退 1 步，还可连退 '+left+' 步。搬牌后结束撤回':'已退 1 步，本局撤回已结束',1550);
+}
+
+// # 明牌只控制可见性，不修改未解锁的牌、翻牌计数或撤回历史。
+function toggleReveal() {
+  cancelTouch();
+  View.finishMotion();
+  closeDialog();
+  game.revealAll = !game.revealAll;
+  draw();
+  toast(game.revealAll?'明牌已开启，蓝底牌仍需逐张解锁':'明牌已关闭，已翻过的图案仍保留',1350);
 }
 
 function start(mode) {
@@ -1081,7 +1128,7 @@ function start(mode) {
     toast(restart?'已恢复本局开局':reference?'已开启参考局':'新一局已就绪',1100);
   };
   if (game.state.steps>0) {
-    show(title,'<p>'+body+'当前进度将清空，撤回机会恢复为 1 次。</p><div class="actions">'+
+    show(title,'<p>'+body+'当前进度将清空，恢复一轮撤回，明牌关闭。</p><div class="actions">'+
       button('cancel','取消')+button('confirm',title,true)+'</div>');
     $('cancel').onclick = closeDialog;
     $('confirm').onclick = change;
@@ -1094,11 +1141,13 @@ function outcome() {
   if (!win && Engine.hasMove(game.state)) return;
   show(win?'全部收纳完成！':'暂时无路可走',
     (win?'<svg class="medal" aria-hidden="true"><use href="#card-B"/></svg><p>132 张牌各归其位，11 列全部整齐，道具区已清空。</p>':
-      '<p>现在没有可以搬动、暂存或取回的牌。'+(game.history.length?'本局还可撤回 1 次，最多退回 '+game.history.length+' 步。':'本局撤回机会已用完，可以重玩或换局。')+'</p>')+
-    '<div class="actions">'+button('view','查看棋盘')+(!win && game.history.length?button('backStep','撤回',true):'')+
+      '<p>当前没有可行的搬法。可以查看明牌，'+(game.history.length?'或先撤回一步再试。':'也可以重玩或换局。')+'</p>')+
+    '<div class="actions">'+button('view','查看棋盘')+(!win && game.history.length?button('backStep','撤回一步',true):'')+
+    (!win?button('showAll',game.revealAll?'关闭明牌':'查看明牌'):'')+
     button('again','重玩本局')+button('another','新一局',win || !game.history.length)+'</div>');
   $('view').onclick = closeDialog;
   if ($('backStep')) $('backStep').onclick = undo;
+  if ($('showAll')) $('showAll').onclick = toggleReveal;
   $('again').onclick = () => start('restart');
   $('another').onclick = () => start('new');
 }
@@ -1108,11 +1157,12 @@ function help() {
   show('怎么玩',
     line('B','<strong>整理 11 列</strong>　每列装满 12 张同类明牌，留一列空着，清空道具区就能通关。')+
     line('D','<strong>点两次搬牌</strong>　选一列，再点同类列或空列。只搬顶部相连的同类明牌，绿色数字表示能放几张。')+
-    line('C','<strong>灵活暂存</strong>　选列后点空槽，只存一张。点任意有牌的槽，再点合适的列就能取回。')+
-    line('back','<strong>翻问号才算一步</strong>　露出的问号自动翻开一张。只挪明牌不计步。')+
-    line('F','<strong>每局只能撤回一次</strong>　可选最近 1 至 5 步，期间的搬牌也会还原。即使只退 1 步，确认后本局也不能再撤回。取消不消耗机会。')+
+    line('A','<strong>直接换选</strong>　选中小草后，直接点奶酪就能改选奶酪。暂存区也一样。再点已选的位置可取消。')+
+    line('C','<strong>自动取牌</strong>　选列后点空槽存一张。取牌时点道具区任意位置，再点目标列，自动取出同类牌。放到空列时优先取点中的牌。')+
+    line('back','<strong>翻问号才算一步</strong>　移走上方的牌会自动翻开一张。点「明牌」可随时看全部图案，蓝底牌仍需逐张解锁。')+
+    line('F','<strong>逐步撤回</strong>　每点一次退一步，每局可连续退最多 5 步。期间的搬牌一并还原，翻过的图案保留。继续搬牌即结束这轮撤回。')+
     line('X','<strong>炸弹也要收好</strong>　炸弹不会爆炸。露出它不计步，移走它翻开底牌才计一步。')+
-    '<p class="note">再点原列或按 Esc 取消。按 ⌘ Z 或 Ctrl Z 选择撤回步数。重玩会重置撤回机会，刷新即开新局。</p>');
+    '<p class="note">按 Esc 取消选择。按 ⌘ Z 或 Ctrl Z 撤回一步。重玩会恢复撤回机会，刷新即开新局。</p>');
 }
 
 function settings() {
@@ -1132,6 +1182,7 @@ function settings() {
 }
 
 $('undo').onclick = undo;
+$('reveal').onclick = toggleReveal;
 $('restart').onclick = () => start('restart');
 $('new').onclick = () => start('new');
 $('help').onclick = help;

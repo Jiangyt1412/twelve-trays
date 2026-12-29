@@ -37,6 +37,7 @@ nav button,.btn,.stats{
   font-weight:750;
 }
 nav button:not(:disabled):active,.btn:active{transform:translateY(2px);box-shadow:inset 0 2px #0001}
+nav button:not(.square){padding-inline:.7em}
 button.green{background:linear-gradient(#7eb477,#639c63);color:white;border-color:#426d47;text-shadow:0 1px #2e623c;box-shadow:inset 0 2px #b5dca3,inset 0 -2px #579057,0 calc(.35 * var(--u)) #416b43,0 calc(.56 * var(--u)) calc(.45 * var(--u)) #74542927}
 .square{width:calc(5.5 * var(--u));padding:0;border-radius:50%}
 .icon{width:1.24em;height:1.24em;display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.35;flex:none}
@@ -84,10 +85,17 @@ button.green{background:linear-gradient(#7eb477,#639c63);color:white;border-colo
   box-shadow:inset 0 calc(.25 * var(--u)) #e4f4f6,inset 0 calc(-.35 * var(--u)) #83adc7,0 calc(.17 * var(--u)) #516e85;
 }
 .back svg{height:95%}
+/* # 蓝底保留未解锁的含义。已知牌显示图案，不能随上面的同类牌提前搬走。 */
+.cell.known{background:linear-gradient(#e1f4fa,#b5d8eb);border-color:#59829c;box-shadow:inset 0 2px #f1fcff,inset 0 -2px #96bed9,0 calc(.17 * var(--u)) #516e85}
+.cell.known svg{width:84%;height:84%;top:6%}
 aside.wood{margin-top:calc(8 * var(--u));padding:calc(var(--u)*1.18);display:grid;grid-template-rows:calc(5.5 * var(--u)) 1fr;gap:calc(1.55 * var(--u));min-height:0}
 .mascot{width:93%;height:calc(10.7 * var(--u));position:absolute;left:3.5%;bottom:calc(100% - var(--u)*2.5)}
 aside h2{border-radius:var(--r);box-shadow:inset 0 .2vh #9ec68b,0 .23vh #ffe3ae;border:var(--d) solid #52784a;background:#739e65;color:#fffeea;font-size:1.19em;letter-spacing:.06em;display:grid;place-items:center;text-shadow:0 .15vh #3d6938;position:relative}
 #slots{grid-template-rows:repeat(6,minmax(0,1fr));gap:calc(1.29 * var(--u));padding-bottom:calc(.5 * var(--u))}
+#trayPick{width:100%;height:100%;font-weight:inherit;text-shadow:inherit;border-radius:inherit}
+#tray{touch-action:manipulation;cursor:pointer}
+#tray.taking h2{color:#35592c;background:#c5ed9f;text-shadow:none}
+#tray.taking .slot .tile:not(.picked){border-color:#4f8556;box-shadow:0 0 0 calc(.22 * var(--u)) #cff499}
 .slot{display:grid;grid-template:100% / 100%}
 .slotWell{border-radius:calc(1.4 * var(--r));background:#fae4b7;border:var(--d) solid #b78350;box-shadow:inset 0 calc(.4*var(--u)) calc(.5 * var(--u)) #a7703947,0 .22vh #ffdfa3;width:100%;height:100%;position:relative;display:grid;place-items:center}
 .slotWell:before{content:'';position:absolute;inset:7%;border:calc(.24 * var(--u)) dashed #d7ac70;border-radius:var(--r)}
@@ -118,18 +126,6 @@ dialog strong{color:#47784e}
 .actions{gap:.75em;margin-top:1.5em;flex-wrap:wrap}
 .actions button{flex:auto}
 .btn{font-weight:650;padding:.52em .84em;border-radius:13px;min-height:2.9em}
-/* # 步数选择和确认分开，触摸可随时改选。预览只显示翻牌计数。 */
-.depths{display:flex;gap:clamp(6px,1.5vw,12px);margin:1.25em 0 1.15em}
-.depths .btn{flex:1 1 0;padding:.45em 0;min-height:46px;font-weight:750}
-.depths .btn[aria-pressed=true]{background:#e2f1c8;border-color:#47784e;color:#315e38;box-shadow:inset 0 0 0 1px #47784e,0 3px #47784e}
-.rewind{display:flex;align-items:center;justify-content:center;gap:.62em;border-radius:14px;background:#f7eed5;padding:.65em .5em}
-.rewind b,.rewind strong{font:800 1.4em/1.2 ui-rounded,system-ui,sans-serif}
-.rewind span{font-size:1.3em;color:#876038}
-#confirmUndo{flex-grow:2}
-@media(max-width:385px){
-  dialog:has(.depths){padding-inline:1em}
-  .depths .btn{min-width:0}
-}
 .row{justify-content:space-between;gap:1em}
 .row+.row{margin-top:1em}
 label.row{cursor:pointer}
@@ -194,7 +190,13 @@ aside.wood{grid-template-columns:minmax(0,1fr);grid-template-rows:calc(5.5 * var
   h1{width:89%}
   .stats{justify-self:end}
   nav{grid-column:1/-1;justify-content:space-between}
-  nav button:not(.square){padding-inline:1.1em}
+  nav button:not(.square){padding-inline:.88em}
   .number{font-size:max(16px,2.32 * var(--u))}
   .back svg{width:108%}
+}
+@media (min-width:751px) and (max-width:1050px) and (min-aspect-ratio:6/5){
+  header{gap:.7%}
+  nav{gap:.52em}
+  nav button:not(.square){padding-inline:.6em}
+  .stats{gap:.5em;padding-inline:.72em}
 }

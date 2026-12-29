@@ -36,6 +36,8 @@ function opening(game) {
   assert.deepEqual(slots, emptySlots);
   assert.deepEqual(game.history, []);
   assert.equal(game.undoUsed, false);
+  assert.deepEqual(game.seen, Array(12).fill(12));
+  assert.equal(game.revealAll, false);
   for (const col of cols) assert.match(col, /^[A-J][a-j]{8}X[a-j]$/);
   invariant(game.state);
 }
@@ -44,7 +46,8 @@ function opening(game) {
 function play(game, token) {
   const before = game.state;
   const used = game.undoUsed;
-  const previousHistory = game.history.slice();
+  const previousHistory = used ? [] : game.history.slice();
+  const seen = game.seen.slice();
   const [from, to] = resolve(before, token);
   const action = Engine.plan(before, from, to);
   const result = Engine.move(game, from, to);
@@ -60,6 +63,7 @@ function play(game, token) {
     const rest = before.cols[from].slice(action.count);
     assert.equal(result.flipped, /^[a-j]/.test(rest));
     assert.equal(state.cols[from], rest.replace(/^[a-j]/, ch => ch.toUpperCase()));
+    if (result.flipped) seen[from] = Math.min(seen[from], rest.length);
   } else {
     assert.equal(action.count, 1);
     assert.equal(state.slots[from - 12], null);
@@ -71,6 +75,7 @@ function play(game, token) {
     assert.equal(action.count, 1);
     assert.equal(state.slots[to - 12], action.card);
   }
+  assert.deepEqual(game.seen, seen);
   invariant(state);
   return result;
 }
@@ -225,6 +230,60 @@ test('参考局 145 次操作与指定节点，翻牌共 108 步，最后一次�
   }
 });
 
+test('整局各位置换选只看明牌种类，不影响合法搬运、翻牌或撤回', () => {
+  const game = referenceAt(0);
+  // # 逐局面比对所有列与暂存槽。覆盖空列、满列、相同图案、炸弹和多个有牌槽。
+  for (let step = 0; step <= route.length; step++) {
+    const before = structuredClone(game);
+    const {state} = game;
+    const faces = [...state.cols.map(col=>col[0]), ...state.slots];
+    for (const [from, card] of faces.entries()) {
+      const available = Boolean(card) && step < route.length;
+      assert.equal(Engine.canSelect(state,from),available);
+      if (!available) continue;
+      for (const [to, other] of faces.entries()) {
+        const source = Engine.sourceFor(state, from, to);
+        const switches = Engine.canSelect(state,to,source);
+        assert.equal(switches,Boolean(other) && other !== faces[source]);
+        if (switches) assert.equal(Engine.plan(state,source,to).ok,false);
+      }
+    }
+    assert.deepEqual(game,before);
+    if (step < route.length) play(game,route[step]);
+  }
+});
+
+test('道具区根据目标列取牌，重复时先用点中的槽，否则按槽号顺序匹配', () => {
+  const game = referenceAt(104);
+  const before = structuredClone(game);
+  const {state} = game;
+  assert.deepEqual(state.slots, ['X', 'D', 'X', 'X', 'H', 'F']);
+  // # 点中第三枚炸弹则按选择取回。点到草莓也可以将炸弹放到第三列。
+  assert.equal(Engine.sourceFor(state, 15, 2), 15);
+  assert.equal(Engine.sourceFor(state, 13, 2), 12);
+  assert.equal(Engine.sourceFor(state, 13, 0), 13, '没有薯条时保留原选择');
+  assert.equal(Engine.sourceFor(state, 13, 14), 13, '不自动进行槽间搬运');
+  assert.equal(Engine.sourceFor(state, 0, 2), 0, '棋盘选列不触发自动取牌');
+  assert.deepEqual(game, before);
+  // # 大葱和牛奶所在的列均已满，不能因匹配而超出列容量。
+  assert.equal(Engine.plan(state, Engine.sourceFor(state, 13, 7), 7).ok, false);
+  for (const slot of [12, 14, 15]) {
+    const source = Engine.sourceFor(game.state, 13, 2);
+    assert.equal(source, slot);
+    assert.equal(Engine.move(game, source, 2).flipped, false);
+    assert.equal(game.state.slots[slot - 12], null);
+    assert.equal(game.state.slots[1], 'D');
+    assert.equal(game.state.steps, state.steps);
+    assert.deepEqual(game.history, before.history);
+    invariant(game.state);
+  }
+  assert.equal(Engine.sourceFor(game.state, 13, 2), 13);
+  assert.equal(Engine.plan(game.state, 13, 2).ok, false);
+  const empty = referenceAt(144);
+  assert.equal(empty.state.cols[10], '');
+  assert.equal(Engine.sourceFor(empty.state, 12, 10), 12, '目标为空列时保留指定槽');
+});
+
 test('不匹配、满列、自移、槽满、槽间移动与无效槽位均不改变历史', () => {
   const game = referenceAt(1);
   rejectMove(game, 0, 1, /相同图案/);
@@ -291,32 +350,40 @@ function rejectUndo(game, count) {
   assert.deepEqual(game, before);
 }
 
-test('未翻牌、超出可撤步数或参数无效时不消耗机会', () => {
+test('未翻牌、指定多步或参数无效时不消耗机会', () => {
   const game = referenceAt(0);
   rejectUndo(game);
   play(game, route[0]);
   rejectUndo(game, 2);
   for (const token of route.slice(1, 6)) play(game, token);
   assert.equal(game.history.length, 5);
-  for (const count of [0, -1, 1.5, 6, NaN, Infinity, '1', true, null]) {
+  for (const count of [0, -1, 1.5, 2, 5, 6, NaN, Infinity, '1', true, null]) {
     rejectUndo(game, count);
   }
-  assert.ok(Engine.undo(game, 5));
+  for (let i = 0; i < 5; i++) assert.ok(Engine.undo(game));
   assert.deepEqual(game.state, referenceAt(1).state);
+  rejectUndo(game);
 });
 
-test('每局只可选择一次撤回 1 至 5 步，重新翻牌不会补充机会，重玩才恢复', () => {
+test('每局一轮逐步撤回，最多连续五次，重新搬牌后本轮结束', () => {
   for (let n = 1; n <= 5; n++) {
     const game = referenceAt(13);
     const step13 = structuredClone(game.state);
-    assert.equal(Engine.undo(game, n), true);
-    assert.deepEqual(game.state, referenceAt(13 - n).state);
-    assert.equal(game.undoUsed, true);
-    assert.deepEqual(game.history, []);
-    rejectUndo(game);
+    const seen = game.seen.slice();
+    for (let i = 1; i <= n; i++) {
+      assert.equal(Engine.undo(game), true);
+      assert.deepEqual(game.state, referenceAt(13 - i).state);
+      assert.equal(game.undoUsed, true);
+      assert.equal(game.history.length, 5 - i);
+      assert.deepEqual(game.seen, seen);
+      rejectMove(game, 0, 0, /其他位置/);
+      rejectUndo(game, 2);
+    }
+    if (n === 5) rejectUndo(game);
     // # 重走原路线，每张暗牌必须相同。即使又翻满五步，也不能再次撤回。
     for (const token of route.slice(13 - n, 13)) play(game, token);
     assert.deepEqual(game.state, step13);
+    rejectUndo(game);
     for (const token of route.slice(13, 18)) play(game, token);
     assert.deepEqual(game.history, []);
     rejectUndo(game, 1);
@@ -327,6 +394,41 @@ test('每局只可选择一次撤回 1 至 5 步，重新翻牌不会补充机�
     assert.ok(Engine.undo(replay));
     rejectUndo(game);
   }
+});
+
+test('撤回保留同一列多张已见图案，仍按原先的顺序逐张解锁', () => {
+  const game = referenceAt(0);
+  // # 小羊顶牌和第一张问号同类。看过后撤回，不得将两只小羊自动视作同一叠。
+  play(game, '2>S');
+  play(game, '2>S');
+  assert.equal(game.seen[1], 9);
+  assert.ok(Engine.undo(game));
+  assert.ok(Engine.undo(game));
+  assert.deepEqual(game.state, referenceAt(0).state);
+  assert.equal(game.seen[1], 9);
+  assert.equal(Engine.run(game.state, 1), 1);
+  assert.equal(play(game, '2>7').count, 1);
+  assert.equal(game.state.steps, 1);
+  assert.equal(game.state.cols[1][0], 'B');
+  assert.equal(game.seen[1], 9);
+  opening(Engine.create(game.initial));
+});
+
+test('手动明牌仅影响显示，不改变牌序、可动牌组、翻牌计数、已见范围和撤回', () => {
+  const normal = referenceAt(0);
+  const revealed = referenceAt(0);
+  revealed.revealAll = true;
+  // # 交替开关明牌，对照完整参考路线，确认未翻开的牌不会被当成已解锁的明牌。
+  for (const [index, token] of route.entries()) {
+    revealed.revealAll = index % 2 === 0;
+    assert.deepEqual(play(revealed, token), play(normal, token));
+    assert.deepEqual(revealed, {...normal, revealAll: index % 2 === 0});
+  }
+  assert.ok(Engine.won(revealed.state));
+  assert.ok(Engine.undo(revealed));
+  assert.ok(Engine.undo(normal));
+  assert.deepEqual(revealed, {...normal, revealAll: true});
+  opening(Engine.create(revealed.initial));
 });
 
 test('撤回一步跳过普通搬运和取回，恢复到最近一次翻牌操作前', () => {
@@ -391,24 +493,28 @@ test('纯移动不计步，连续暂存和取回不消耗撤回记录，翻开�
   const two = structuredClone(game);
   assert.ok(Engine.undo(game));
   assert.deepEqual(game.state, beforeFlip);
+  assert.equal(game.history.length, 1);
   assert.equal(play(game, 'SF>12').flipped, false);
+  assert.equal(game.history.length, 0);
   rejectUndo(game);
-  assert.ok(Engine.undo(two, 2));
+  assert.ok(Engine.undo(two));
+  assert.ok(Engine.undo(two));
   assert.deepEqual(two.state, referenceAt(0).state);
   rejectUndo(two);
 });
 
-test('跨越普通搬运一次回退任意 1 至 5 次翻牌，纯移动不会恢复撤回机会', () => {
+test('逐次退回五次翻牌，跨过普通搬运，纯移动不会恢复撤回机会', () => {
   const game = referenceAt(108);
+  const seen = game.seen.slice();
   for (const [i, actions] of [102, 101, 99, 98, 94].entries()) {
-    const trial = structuredClone(game);
-    assert.ok(Engine.undo(trial, i + 1));
-    assert.deepEqual(trial.state, referenceAt(actions).state);
-    assert.equal(trial.state.steps, 89 - i);
-    rejectUndo(trial);
+    assert.ok(Engine.undo(game));
+    assert.deepEqual(game.state, referenceAt(actions).state);
+    assert.equal(game.state.steps, 89 - i);
+    assert.equal(game.history.length, 4 - i);
+    assert.deepEqual(game.seen, seen);
   }
   // # 在撤回五步的局面中，执行一次不翻牌的暂存，仍然不能再撤回。
-  assert.ok(Engine.undo(game, 5));
+  rejectUndo(game);
   const stacked = game.state.cols.findIndex((_, i) => Engine.run(game.state, i) > 1);
   const slot = game.state.slots.indexOf(null);
   assert.ok(stacked >= 0 && slot >= 0);
@@ -433,7 +539,7 @@ test('1000 个种子的整副洗牌保持牌量、明暗、炸弹位置及重玩
     for (const [i, card] of [...deck].entries()) positions[i].add(card);
     const start = Engine.create(initial, 'random');
     opening(start);
-    // # 每列单独重玩一次，验证翻牌固定，每局仅能用一次撤回。
+    // # 每列单独重玩一次，验证翻牌固定，撤回后保留已经看到的图案。
     for (let i = 0; i < 12; i++) {
       const game = Engine.create(start.initial, start.kind);
       assert.ok(play(game, (i + 1) + '>S').flipped);
@@ -441,6 +547,7 @@ test('1000 个种子的整副洗牌保持牌量、明暗、炸弹位置及重玩
       assert.ok(Engine.undo(game));
       assert.deepEqual(game.state, start.state);
       assert.equal(game.undoUsed, true);
+      assert.equal(game.seen[i], 10);
       assert.ok(play(game, (i + 1) + '>S').flipped);
       assert.equal(game.state.cols[i][0], initial[i][1].toUpperCase());
       assert.equal(Engine.undo(game), false);

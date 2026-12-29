@@ -13,6 +13,7 @@
 @@art.svg@@
 <svg width="0" height="0" class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <defs>
+    <symbol id="ic-eye" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
     <symbol id="ic-undo" viewBox="0 0 24 24"><path d="M9 4 3 10 9 16M3 10H14Q21 10 21 16Q21 21 15 21H11"/></symbol>
     <symbol id="ic-replay" viewBox="0 0 24 24"><path d="M3 4V10H9M3 10A9 9 0 1 1 5 18"/></symbol>
     <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 4V20M4 12H20"/></symbol>
@@ -34,7 +35,8 @@
       <span><svg class="icon"><use href="#ic-flag"/></svg>完成 <b id="completed">0</b><small>/11</small></span>
     </div>
     <nav aria-label="游戏操作">
-      <button id="undo" title="每局可撤回一次，最多 5 步" aria-haspopup="dialog" disabled><svg class="icon"><use href="#ic-undo"/></svg>撤回<span id="left">1</span></button>
+      <button id="undo" title="每点一次退一步，每局可连续退最多 5 步" disabled><svg class="icon"><use href="#ic-undo"/></svg>撤回<span id="left">0</span></button>
+      <button id="reveal" aria-pressed="false" title="显示全部问号牌的图案"><svg class="icon"><use href="#ic-eye"/></svg>明牌</button>
       <button id="restart" title="重玩本局"><svg class="icon"><use href="#ic-replay"/></svg>重玩本局</button>
       <button id="new" class="green"><svg class="icon"><use href="#ic-plus"/></svg>新一局</button>
       <button id="help"><svg class="icon"><use href="#ic-help"/></svg>玩法</button>
@@ -48,14 +50,14 @@
       <div class="stud" aria-hidden="true"></div><div class="stud" aria-hidden="true"></div>
       <div id="columns"></div>
     </section>
-    <aside class="wood" aria-label="道具区，六个暂存槽">
+    <aside class="wood" id="tray" aria-label="道具区，六个暂存槽">
       <svg class="mascot" viewBox="0 0 104 68" aria-hidden="true">
         <path d="M24 65Q14 36 52 38Q90 36 80 65" fill="#fffbea" stroke="#624832" stroke-width="3"/>
         <use href="#sheep" transform="translate(21 0) rotate(-6 24 30) scale(1.32)"/>
         <path d="M23 55C18 46 34 43 36 54Q36 62 30 61Q25 62 23 55M68 55C67 45 80 45 81 54Q80 62 75 61Q69 62 68 55" fill="#805b46" stroke="#583e2c" stroke-width="3"/>
         <path d="M12 19L14 25L20 27L14 29L12 35L10 29L4 27L10 25ZM87 2L89 9L96 11L89 13L87 20L85 13L78 11L85 9Z" fill="#ffe075" stroke="#cb8c32" stroke-width="1.7"/>
       </svg>
-      <h2>道具区</h2>
+      <h2><button id="trayPick" title="点道具区，再点目标列，自动取出同类牌">道具区</button></h2>
       <div id="slots"></div>
     </aside>
   </div>

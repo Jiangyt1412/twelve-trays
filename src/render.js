@@ -1,4 +1,4 @@
-// # 保留固定牌格，选中和落点预览只改变相关样式。暗牌内容不会写到 DOM 中。
+// # 保留固定牌格。只有开了明牌或已翻过的位置才会给未解锁的牌绘制图案。
 const View = (() => {
   const names = {A:'小草',B:'小羊',C:'奶酪',D:'草莓',E:'南瓜',F:'牛奶',G:'薯条',H:'大葱',I:'葡萄',J:'蓝莓',X:'炸弹'};
   const byId = id => document.getElementById(id);
@@ -43,29 +43,35 @@ const View = (() => {
       cell.setAttribute('aria-label','暗牌');
       cell.innerHTML = image('back');
     } else {
-      cell.className = 'cell tile';
-      cell.title = names[card];
-      cell.dataset.card = card;
-      cell.innerHTML = image(card);
+      const id = card.toUpperCase();
+      const known = id!==card;
+      cell.className = known?'cell tile known':'cell tile';
+      cell.title = names[id]+(known?'，尚未解锁':'');
+      cell.dataset.card = id;
+      cell.innerHTML = image(id);
     }
   }
 
   // # 相同牌面沿用已有 SVG。纯点选时连牌面也无需重绘。
-  function drawPlace(state,selected,p,i) {
+  function drawPlace(game,selected,p,i) {
+    const {state} = game;
     const slot = i>=12, chosen = selected===i;
-    const count = selected===null ? 0 : Engine.plan(state,selected,i).count;
+    const source = Engine.sourceFor(state,selected,i);
+    const count = selected===null ? 0 : Engine.plan(state,source,i).count;
     const cards = slot ? state.slots[i-12] || '' : state.cols[i];
-    if (p.cards===cards && p.chosen===chosen && p.count===count) return;
+    const depth = slot || game.revealAll ? 0 : game.seen[i];
+    const changed = p.cards!==cards || p.depth!==depth;
+    if (!changed && p.chosen===chosen && p.count===count) return;
     const {el,cells,number,preview} = p;
     const run = Engine.run(state,i);
     const finished = !slot && Engine.complete(cards);
     const offset = slot?0:12-cards.length;
     preview.remove();
-    if (p.cards!==cards) {
+    if (changed) {
       if (number && p.finished!==finished) number.innerHTML = (i+1)+(finished?icon('check'):'');
       for (let j=0;j<cells.length;j++) {
         const raw = cards[j-offset];
-        const visible = !raw?'':names[raw]?raw:'?';
+        const visible = !raw ? '' : (names[raw] || cells.length-j>=depth) ? raw : '?';
         if (p.faces[j]!==visible) {
           face(cells[j],visible,slot);
           p.faces[j] = visible;
@@ -94,7 +100,7 @@ const View = (() => {
     if (count) word += '，可移入 '+count+' 张';
     el.setAttribute('aria-label',word);
     el.setAttribute('aria-pressed',String(chosen));
-    Object.assign(p,{cards,chosen,count,finished,offset});
+    Object.assign(p,{cards,chosen,count,finished,offset,depth});
   }
 
   let lastState;
@@ -103,29 +109,41 @@ const View = (() => {
     if (lastState!==state) {
       byId('steps').textContent = state.steps;
       byId('completed').textContent = state.cols.filter(Engine.complete).length;
-      // # 徽标只表示剩余机会。可选的翻牌步数在确认框里显示。
       const undo = byId('undo');
-      const hint = game.undoUsed ? '本局撤回机会已用完' :
-        history.length ? '本局剩 1 次，可退回最多 '+history.length+' 步（Ctrl / ⌘ + Z）' :
-        '本局剩 1 次，翻开问号后可使用';
+      const hint = history.length ? '每次退 1 步，还能连退 '+history.length+' 步。继续搬牌后结束撤回（Ctrl / ⌘ + Z）' :
+        game.undoUsed ? '本局撤回已结束' : '翻开问号后可撤回，每局可连续退最多 5 步';
       undo.disabled = !history.length;
-      byId('left').textContent = game.undoUsed ? '0' : '1';
+      byId('left').textContent = history.length;
       undo.title = hint;
       undo.setAttribute('aria-label','撤回，'+hint);
       lastState = state;
     }
-    places.forEach((p,i)=>drawPlace(state,selected,p,i));
+    const reveal = byId('reveal');
+    if (reveal.getAttribute('aria-pressed')!==String(game.revealAll)) {
+      reveal.setAttribute('aria-pressed',String(game.revealAll));
+      reveal.classList.toggle('green',game.revealAll);
+      reveal.title = game.revealAll?'关闭明牌，保留已翻过的图案':'显示全部问号牌的图案';
+    }
+    byId('tray').classList.toggle('taking',selected>=12);
+    places.forEach((p,i)=>drawPlace(game,selected,p,i));
   }
 
   // # 动画只影响显示。后续输入可随时结束当前动画，立即使用已经结算的棋盘。
   let clearMotion = null;
   const finishMotion = () => clearMotion?.();
-  const startRects = (from,count) => front(from,count).map(el=>el.getBoundingClientRect());
-  function animate(from,to,result,rects,touch) {
+  // # 已经看过的图案在解锁时保持可见，避免闪回问号。
+  function startRects(from,count) {
+    const p = places[from];
+    return {
+      rects:front(from,count).map(el=>el.getBoundingClientRect()),
+      wasKnown:p.cells[p.offset+count]?.classList.contains('known')
+    };
+  }
+  function animate(from,to,result,{rects,wasKnown},touch) {
     const {count,flipped} = result;
     const landing = front(to,count);
     const ends = landing.map(el=>el.getBoundingClientRect());
-    const flip = flipped ? front(from,1)[0] : null;
+    const flip = flipped && !wasKnown ? front(from,1)[0] : null;
     const motions = [];
     let back;
     const badge = document.createElement('strong');
